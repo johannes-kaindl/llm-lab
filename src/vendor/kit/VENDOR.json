@@ -1,7 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.82.0",
-  "sha": "4e12a8e",
-  "vendored": "folder-scope.ts, fold-case.ts, i18n.ts, redact.ts, rel-path.ts, split-list.ts",
-  "license": "AGPL-3.0-or-later"
+  "version": "0.91.1",
+  "sha": "512aa5c",
+  "vendored": "folder-scope.ts, fold-case.ts, i18n.ts, redact.ts, rel-path.ts, split-list.ts, ensure-dir.ts",
+  "license": "AGPL-3.0-or-later",
+  "obsidian_kit_version": "0.111.0",
+  "obsidian_kit_sha": "3ba6442",
+  "obsidian_kit_vendored": "vault-path.ts"
 }
