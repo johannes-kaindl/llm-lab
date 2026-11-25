@@ -202,7 +202,7 @@ async function main(): Promise<void> {
   // Das ist der ganze Punkt und es ist load-bearing: `--vault` dockt an ein BELIEBIGES
   // Fenster an, `vaultDir` ist dagegen aus der Konvention abgeleitet. Bis zum 2026-09-02
   // mass der Abgleich hier deshalb im Zweifel eine Datei, die mit dem Lauf nichts zu tun
-  // hatte — ein Lauf gegen `10_Pallas` (Store-Build) waere gruen durchgelaufen, waehrend
+  // hatte — ein Lauf gegen den Arbeits-Vault (Store-Build) waere gruen durchgelaufen, waehrend
   // der Staging-Vault brav den Repo-Stand trug. Geprueft wird, was gemessen wird
   // (Lesson 2026-09-02, kuro-gamification).
   const vaultInfo = await cdp.evaluate<{ name: string; basePath: string; configDir: string }>(`

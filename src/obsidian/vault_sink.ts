@@ -1,24 +1,17 @@
 import type { DataAdapter } from "obsidian";
 import type { TraceSink } from "../core/trace_store";
 import type { TraceFile } from "../core/rotation";
-
-/** Verzeichnis eines Pfades. Befund M10: `path.slice(0, path.lastIndexOf("/"))` traegt
- *  eine unausgesprochene Annahme — ohne Schraegstrich liefert `lastIndexOf` `-1`, und
- *  `slice(0, -1)` kappt dann das letzte ZEICHEN statt ein leeres Verzeichnis zu ergeben.
- *  Heute unerreichbar (jeder Pfad traegt das Plugin-Basisverzeichnis), aber die Annahme
- *  gehoert explizit hierher, nicht implizit in eine Zeichenketten-Arithmetik. */
-function dirOf(path: string): string {
-  const i = path.lastIndexOf("/");
-  return i === -1 ? "" : path.slice(0, i);
-}
+import { ensureDir } from "../vendor/kit/ensure-dir";
+import { baseName } from "../vendor/kit/rel-path";
+import { vaultDirname } from "../vendor/kit/vault-path";
 
 /** Duenne Anpassung von Obsidians DataAdapter an den TraceSink-Port.
  *  Legt den Ordner beim ersten Schreiben an — `append` allein tut das nicht. */
 export function vaultSink(adapter: DataAdapter): TraceSink {
   return {
     async append(path, data) {
-      const dir = dirOf(path);
-      if (!(await adapter.exists(dir))) await adapter.mkdir(dir);
+      // vaultDirname: ein Pfad ohne Schrägstrich ergibt "" (Befund M10), ensureDir legt dann nichts an und auch tiefere Ordner mit.
+      await ensureDir(adapter, vaultDirname(path));
       await adapter.append(path, data);
     },
     async list(dir): Promise<TraceFile[]> {
@@ -27,7 +20,7 @@ export function vaultSink(adapter: DataAdapter): TraceSink {
       const files: TraceFile[] = [];
       for (const full of listing.files) {
         const stat = await adapter.stat(full);
-        files.push({ name: full.slice(full.lastIndexOf("/") + 1), bytes: stat?.size ?? 0 });
+        files.push({ name: baseName(full), bytes: stat?.size ?? 0 });
       }
       return files;
     },
@@ -36,8 +29,8 @@ export function vaultSink(adapter: DataAdapter): TraceSink {
       return adapter.read(path);
     },
     async write(path, data) {
-      const dir = dirOf(path);
-      if (!(await adapter.exists(dir))) await adapter.mkdir(dir);
+      // vaultDirname: ein Pfad ohne Schrägstrich ergibt "" (Befund M10), ensureDir legt dann nichts an und auch tiefere Ordner mit.
+      await ensureDir(adapter, vaultDirname(path));
       await adapter.write(path, data);
     },
     async remove(path) {

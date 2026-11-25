@@ -59,7 +59,7 @@ LAUFENDE Instanz nennt** (`app.vault.adapter.basePath` + `app.vault.configDir`) 
 ⚠️ **Bis zum 2026-09-02 leitete der Hash-Abgleich seinen Prüfgegenstand aus der Konvention
 ab (`stagingVaultDir(REPO_NAME)`) statt aus dem Lauf.** Das ist der Fehlgriff aus Lesson
 2026-09-02 (kuro-gamification): der Treiber dockt per `--vault` an ein **beliebiges** Fenster
-an, der Abgleich prüfte aber immer die Datei im Staging-Pfad. Ein Lauf gegen `10_Pallas`
+an, der Abgleich prüfte aber immer die Datei im Staging-Pfad. Ein Lauf gegen den Arbeits-Vault
 (dort liegt der Store-Build) wäre grün durchgelaufen, während der Staging-Vault brav den
 Repo-Stand trug — der Check hätte also genau den Fall nicht gesehen, für den er da ist.
 Deshalb steht der Abgleich seither **hinter** `attachTo`, nicht mehr davor: vor dem Verbinden

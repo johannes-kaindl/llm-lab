@@ -1,10 +1,14 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
 
 ## [Unreleased]
+
+### Changed
+
+- The two rating commands read **Rate current recording as good** and **… as poor** (DE „Aktuelle Aufzeichnung als gut bewerten“, „… als schlecht bewerten“), without a colon in the name.
+- Trace folders are created through the kit's `ensureDir` (also deeper folders) and the directory of a path comes from the kit's `vaultDirname` (no visible change).
+- Kit pins move to obsidian-kit 0.111.0 and code-kit 0.91.1; `styles.css` takes the kit's current hub bar rules (no visible change).
 
 ## [0.10.1] — 2026-11-24
 
