@@ -2,10 +2,7 @@
 
 **Zeichnet jeden lokalen LLM-Aufruf deiner Obsidian-Plugins auf, damit die guten Antworten bewertet und zu Auswertungs- oder Fine-Tuning-Material werden können.**
 
-[![Lizenz: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/llm-lab/blob/main/LICENSE)
-[![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/llm-lab/blob/main/LICENSE-DOCS)
-[![Release](https://img.shields.io/github/v/release/johannes-kaindl/llm-lab?label=release)](https://github.com/johannes-kaindl/llm-lab/releases)
-![Plattform](https://img.shields.io/badge/platform-Obsidian%201.8.7%2B%20·%20desktop%20%26%20mobile-7c3aed)
+[![Lizenz: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/llm-lab/blob/main/LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/llm-lab/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/llm-lab?label=release)](https://github.com/johannes-kaindl/llm-lab/releases) ![Plattform](https://img.shields.io/badge/platform-Obsidian%201.8.7%2B%20·%20desktop%20%26%20mobile-7c3aed)
 
 > Englisch ist die kanonische Fassung: [README.md](https://github.com/johannes-kaindl/llm-lab/blob/main/README.md).
 
@@ -13,62 +10,31 @@
 
 ## Was es tut
 
-Mehrere Obsidian-Plugins in diesem Workspace sprechen mit lokalen LLMs (ein RAG-Assistent,
-ein Chat-Plugin, ein Crew-Orchestrator, ein Suchen-und-Ersetzen-Plugin) — und keines von
-ihnen hält fest, wie gut diese Aufrufe eigentlich laufen. LLM Lab ist ein kleiner, stiller
-Rekorder, den ein Nachbarplugin einmal je LLM-Interaktion aufruft:
+Mehrere Obsidian-Plugins in diesem Workspace sprechen mit lokalen LLMs (ein RAG-Assistent, ein Chat-Plugin, ein Crew-Orchestrator, ein Suchen-und-Ersetzen-Plugin) — und keines von ihnen hält fest, wie gut diese Aufrufe eigentlich laufen. LLM Lab ist ein kleiner, stiller Rekorder, den ein Nachbarplugin einmal je LLM-Interaktion aufruft:
 
 ```ts
 const lab = app.plugins.plugins["llm-lab"]?.api;
 lab?.log({ plugin: "vault-retrieval", feature: "chat", model, endpointUrl, messages, content, latencyMs, /* … */ });
 ```
 
-Dieser eine Aufruf schreibt eine Zeile in ein rotierendes, nur anhängendes Protokoll — das
-verwendete Modell, die vollständige Nachrichtenliste, die Antwort, die Zeiten und ob der
-Aufruf fehlschlug oder an einer Token-Grenze abgeschnitten wurde. Mehr passiert von selbst
-nicht: LLM Lab ruft kein Modell auf, spricht nicht mit dem Netz und liest oder schreibt
-nichts in deinen Notizen.
+Dieser eine Aufruf schreibt eine Zeile in ein rotierendes, nur anhängendes Protokoll — das verwendete Modell, die vollständige Nachrichtenliste, die Antwort, die Zeiten und ob der Aufruf fehlschlug oder an einer Token-Grenze abgeschnitten wurde. Mehr passiert von selbst nicht: LLM Lab ruft kein Modell auf, spricht nicht mit dem Netz und liest oder schreibt nichts in deinen Notizen.
 
 ## Was es **nicht** tut
 
-- **Es ist kein LLM-Client.** Es schickt nie eine Anfrage an ein Modell oder einen Endpunkt —
-  es zeichnet nur auf, was ein *anderes* Plugin bereits gesendet und empfangen hat.
-- **Es arbeitet nicht allein.** LLM Lab zu installieren, ohne dass ein anderes Plugin seine
-  API aufruft, zeichnet überhaupt nichts auf. Es ist Infrastruktur für Plugin-Autoren, kein
-  eigenständiges Feature für Endnutzer.
-- **Es ist kein Datensatz-Browser und kein Export-Werkzeug.** Aufzeichnungen bewertest du in
-  der Ansicht **LLM Lab**; die Bewertungen sammelt `dataset.jsonl`. Statistik und Export-Dialog
-  sind noch nicht gebaut — was kommt, steht im Changelog.
-- **Es findet nicht alles Sensible.** Siehe den Abschnitt unten — das ist die eine Stelle in
-  dieser README, die nicht weich sein darf.
+- **Es ist kein LLM-Client.** Es schickt nie eine Anfrage an ein Modell oder einen Endpunkt — es zeichnet nur auf, was ein *anderes* Plugin bereits gesendet und empfangen hat.
+- **Es arbeitet nicht allein.** LLM Lab zu installieren, ohne dass ein anderes Plugin seine API aufruft, zeichnet überhaupt nichts auf. Es ist Infrastruktur für Plugin-Autoren, kein eigenständiges Feature für Endnutzer.
+- **Es ist kein Datensatz-Browser und kein Export-Werkzeug.** Aufzeichnungen bewertest du in der Ansicht **LLM Lab**; die Bewertungen sammelt `dataset.jsonl`. Statistik und Export-Dialog sind noch nicht gebaut — was kommt, steht im Changelog.
+- **Es findet nicht alles Sensible.** Siehe den Abschnitt unten — das ist die eine Stelle in dieser README, die nicht weich sein darf.
 
 ## Funktionsweise
 
-**Was aufgezeichnet wird, und wo.** Jeder Trace landet als eine JSON-Zeile in
-`.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — im Klartext, innerhalb des Vaults, in
-dem das aufzeichnende Plugin installiert ist. Es gibt keine separate Datenbank, kein
-Cache-Verzeichnis außerhalb des Vaults und keinen Netz-Endpunkt, an den etwas gemeldet wird.
+**Was aufgezeichnet wird, und wo.** Jeder Trace landet als eine JSON-Zeile in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — im Klartext, innerhalb des Vaults, in dem das aufzeichnende Plugin installiert ist. Es gibt keine separate Datenbank, kein Cache-Verzeichnis außerhalb des Vaults und keinen Netz-Endpunkt, an den etwas gemeldet wird.
 
-Daraus folgt unmittelbar: **ob dieser Ordner gesynct oder gesichert wird, entscheidet allein
-die Konfiguration deines Vaults, nicht LLM Lab.** Spiegelt dein Sync-Setup
-`.obsidian/plugins/` (oder sicherst du den ganzen Vault), wandern die Trace-Dateien dorthin,
-wohin dieses Setup ohnehin alles schickt. LLM Lab fügt keinen Sync-Mechanismus hinzu — und
-nimmt sich von deinem bestehenden auch nicht aus.
+Daraus folgt unmittelbar: **ob dieser Ordner gesynct oder gesichert wird, entscheidet allein die Konfiguration deines Vaults, nicht LLM Lab.** Spiegelt dein Sync-Setup `.obsidian/plugins/` (oder sicherst du den ganzen Vault), wandern die Trace-Dateien dorthin, wohin dieses Setup ohnehin alles schickt. LLM Lab fügt keinen Sync-Mechanismus hinzu — und nimmt sich von deinem bestehenden auch nicht aus.
 
-Bevor etwas geschrieben wird, sucht ein Maskierungslauf nach **Bearer-Token, die wörtlich im
-aufgezeichneten Text auftauchen** (`Bearer <token>`), und ersetzt sie — dieses Muster ist real
-und läuft immer. **Auch Endpunkt-API-Schlüssel werden bei jedem Schreibvorgang durch exakte
-Übereinstimmung maskiert:** ein aufrufendes Plugin gibt seine Schlüssel beim Aufruf mit
-(`secrets` in der Aufzeichnungs-API); sie dienen ausschließlich als Maskierungsliste und
-werden nie Teil des Records. **Die Bedingung, die man kennen sollte:** LLM Lab hat keine
-eigene Schlüsselliste — abgedeckt sind nur die Schlüssel, die ein aufrufendes Plugin
-tatsächlich übergibt. Ein Plugin, das keine übergibt, ist wieder allein auf das
-`Bearer`-Muster angewiesen. Getrennt davon — und nur wenn die
-strengere Einstellung „Personenbezogenes auch im rohen Trace maskieren" eingeschaltet ist
-(Standard: aus) — läuft ein zweiter Durchgang über die Nachrichten- und Antworttexte:
+Bevor etwas geschrieben wird, sucht ein Maskierungslauf nach **Bearer-Token, die wörtlich im aufgezeichneten Text auftauchen** (`Bearer <token>`), und ersetzt sie — dieses Muster ist real und läuft immer. **Auch Endpunkt-API-Schlüssel werden bei jedem Schreibvorgang durch exakte Übereinstimmung maskiert:** ein aufrufendes Plugin gibt seine Schlüssel beim Aufruf mit (`secrets` in der Aufzeichnungs-API); sie dienen ausschließlich als Maskierungsliste und werden nie Teil des Records. **Die Bedingung, die man kennen sollte:** LLM Lab hat keine eigene Schlüsselliste — abgedeckt sind nur die Schlüssel, die ein aufrufendes Plugin tatsächlich übergibt. Ein Plugin, das keine übergibt, ist wieder allein auf das `Bearer`-Muster angewiesen. Getrennt davon — und nur wenn die strengere Einstellung „Personenbezogenes auch im rohen Trace maskieren" eingeschaltet ist (Standard: aus) — läuft ein zweiter Durchgang über die Nachrichten- und Antworttexte:
 
-**Die Maskierung findet Muster. Sie ist bewusst nicht darauf angesetzt, Bedeutung zu finden.**
-Konkret erkennt sie:
+**Die Maskierung findet Muster. Sie ist bewusst nicht darauf angesetzt, Bedeutung zu finden.** Konkret erkennt sie:
 
 - E-Mail-Adressen
 - IBANs
@@ -76,9 +42,7 @@ Konkret erkennt sie:
 - Zugangsdaten in einer URL (`user:pass@host`)
 - Schlüssel und Tokens (`sk-…`, `AKIA…`, `Bearer …`, Blöcke privater Schlüssel), auch direkt hinter einem Wort oder Unterstrich (`key_sk-…`), als `[redacted-token]`
 
-und ersetzt jedes durch einen nummerierten Platzhalter (`[EMAIL_1]`, `[IBAN_1]`, …), der über
-alle Textfelder **eines** Records hinweg gleich bleibt — dieselbe Adresse bekommt im Prompt
-und in der Antwort dieselbe Nummer.
+und ersetzt jedes durch einen nummerierten Platzhalter (`[EMAIL_1]`, `[IBAN_1]`, …), der über alle Textfelder **eines** Records hinweg gleich bleibt — dieselbe Adresse bekommt im Prompt und in der Antwort dieselbe Nummer.
 
 **Sie findet *nicht*, und wird per Mustererkennung nie finden:**
 
@@ -87,57 +51,27 @@ und in der Antwort dieselbe Nummer.
 - medizinische oder andere Diagnosen
 - Beziehungen zwischen Personen („meine Tochter", „unser Steuerberater")
 
-Enthält ein Gespräch so etwas — und ein System-Prompt oder ein aus deinen eigenen Notizen
-zusammengestellter RAG-Kontext kann das durchaus —, wird es standardmäßig exakt so
-aufgezeichnet, wie es dasteht, in der rohen Trace-Datei. Der Schalter in den Einstellungen
-dehnt dieselbe, rein musterbasierte Maskierung auch auf den rohen Trace aus, aber die Grenze
-oben bleibt: Es ist kein allgemeiner Anonymisierer und nach keinem Compliance-Standard
-geprüft. Behandle jeden aufgezeichneten Trace als genauso vertraulich wie die Notizen und
-Prompts, aus denen er entstanden ist — dieser Abschnitt existiert, um ein falsches
-Sicherheitsgefühl zu verhindern, nicht um eines zu erzeugen.
+Enthält ein Gespräch so etwas — und ein System-Prompt oder ein aus deinen eigenen Notizen zusammengestellter RAG-Kontext kann das durchaus —, wird es standardmäßig exakt so aufgezeichnet, wie es dasteht, in der rohen Trace-Datei. Der Schalter in den Einstellungen dehnt dieselbe, rein musterbasierte Maskierung auch auf den rohen Trace aus, aber die Grenze oben bleibt: Es ist kein allgemeiner Anonymisierer und nach keinem Compliance-Standard geprüft. Behandle jeden aufgezeichneten Trace als genauso vertraulich wie die Notizen und Prompts, aus denen er entstanden ist — dieser Abschnitt existiert, um ein falsches Sicherheitsgefühl zu verhindern, nicht um eines zu erzeugen.
 
-**Ganze Ordner lassen sich auch komplett aus dem Protokoll heraushalten.** Trag sie unter
-„Notizen aus diesen Ordnern nie mitschreiben" ein — ein Aufruf, in den eine Notiz daraus
-eingeflossen ist, wird gar nicht erst geschrieben; es entsteht kein Record, an dem später noch
-etwas zu redigieren wäre. Unterordner zählen mit. „Strenger Ordner-Ausschluss" (Standard: an)
-heißt: eine *einzige* ausgeschlossene Notiz genügt, um den Aufruf zu überspringen; aus
-geschaltet entfällt der Aufruf nur, wenn *alle* beteiligten Notizen ausgeschlossen sind.
-**Die Bedingung, klar benannt, weil es eine Zusage mit Grenze ist:** Der Filter greift nur bei
-Aufrufen, die dem LLM Lab mitteilen, welche Notizen eingeflossen sind — und **die Grenze läuft
-je Aufruf, nicht je Plugin.** Ein Aufruf ohne Pfade wird wie bisher mitgeschrieben, auch von
-einem Plugin, das sonst meldet: In vault-rags Chat meldet eine Frage ohne angehängte
-Kontextnotizen nichts, weil keine Notiz beteiligt war. LLM Lab bringt Aufrufer, die keine Pfade
-melden können, bewusst nicht zum Schweigen.
+**Ganze Ordner lassen sich auch komplett aus dem Protokoll heraushalten.** Trag sie unter „Notizen aus diesen Ordnern nie mitschreiben" ein — ein Aufruf, in den eine Notiz daraus eingeflossen ist, wird gar nicht erst geschrieben; es entsteht kein Record, an dem später noch etwas zu redigieren wäre. Unterordner zählen mit. „Strenger Ordner-Ausschluss" (Standard: an) heißt: eine *einzige* ausgeschlossene Notiz genügt, um den Aufruf zu überspringen; aus geschaltet entfällt der Aufruf nur, wenn *alle* beteiligten Notizen ausgeschlossen sind. **Die Bedingung, klar benannt, weil es eine Zusage mit Grenze ist:** Der Filter greift nur bei Aufrufen, die dem LLM Lab mitteilen, welche Notizen eingeflossen sind — und **die Grenze läuft je Aufruf, nicht je Plugin.** Ein Aufruf ohne Pfade wird wie bisher mitgeschrieben, auch von einem Plugin, das sonst meldet: In vault-rags Chat meldet eine Frage ohne angehängte Kontextnotizen nichts, weil keine Notiz beteiligt war. LLM Lab bringt Aufrufer, die keine Pfade melden können, bewusst nicht zum Schweigen.
 
-**Es wird nichts aufgezeichnet, solange kein Nachbarplugin die API aufruft, und das
-Deinstallieren von LLM Lab ist der Ausschalter.** Es gibt kein Konto, keine Lizenzprüfung und
-keinen Hintergrunddienst, den man abschalten müsste — das Plugin aus einem Vault zu entfernen
-beendet dort sofort jede Aufzeichnung.
+**Es wird nichts aufgezeichnet, solange kein Nachbarplugin die API aufruft, und das Deinstallieren von LLM Lab ist der Ausschalter.** Es gibt kein Konto, keine Lizenzprüfung und keinen Hintergrunddienst, den man abschalten müsste — das Plugin aus einem Vault zu entfernen beendet dort sofort jede Aufzeichnung.
 
 ## Voraussetzungen
 
-- **Obsidian 1.8.7 oder neuer.** Desktop und mobil — LLM Lab fasst keine Node-API an und ist
-  nicht als desktop-only markiert.
-- **Mindestens ein anderes Plugin, das die API aufruft.** Für sich allein zeichnet LLM Lab
-  nichts auf; es ist Infrastruktur für Plugin-Autoren. Erster Konsument ist
-  [vault-rag](https://github.com/johannes-kaindl/vault-rag).
-- **Kein Netzzugang, kein Konto, kein Modell.** Es muss nichts weiter installiert oder
-  erreichbar sein — nicht einmal das LLM, mit dem deine anderen Plugins sprechen, denn LLM Lab
-  spricht selbst nie mit ihm.
+- **Obsidian 1.8.7 oder neuer.** Desktop und mobil — LLM Lab fasst keine Node-API an und ist nicht als desktop-only markiert.
+- **Mindestens ein anderes Plugin, das die API aufruft.** Für sich allein zeichnet LLM Lab nichts auf; es ist Infrastruktur für Plugin-Autoren. Erster Konsument ist [vault-rag](https://github.com/johannes-kaindl/vault-rag).
+- **Kein Netzzugang, kein Konto, kein Modell.** Es muss nichts weiter installiert oder erreichbar sein — nicht einmal das LLM, mit dem deine anderen Plugins sprechen, denn LLM Lab spricht selbst nie mit ihm.
 
 ## Installation
 
 ### Aus dem Community-Plugin-Browser (empfohlen)
 
-**Einstellungen → Community-Plugins → Durchsuchen**, nach **„LLM Lab"** suchen, **Installieren**,
-dann **Aktivieren**. Aktualisierungen kommen wie bei jedem Community-Plugin.
+**Einstellungen → Community-Plugins → Durchsuchen**, nach **„LLM Lab"** suchen, **Installieren**, dann **Aktivieren**. Aktualisierungen kommen wie bei jedem Community-Plugin.
 
 ### Aus einem Release
 
-`main.js`, `manifest.json` und `styles.css` vom
-[neuesten Release](https://github.com/johannes-kaindl/llm-lab/releases/latest) herunterladen,
-nach `<vault>/.obsidian/plugins/llm-lab/` legen und das Plugin unter
-**Einstellungen → Community-Plugins** aktivieren.
+`main.js`, `manifest.json` und `styles.css` vom [neuesten Release](https://github.com/johannes-kaindl/llm-lab/releases/latest) herunterladen, nach `<vault>/.obsidian/plugins/llm-lab/` legen und das Plugin unter **Einstellungen → Community-Plugins** aktivieren.
 
 ### Aus dem Quelltext
 
@@ -148,27 +82,15 @@ npm install
 npm run build   # erzeugt main.js
 ```
 
-`main.js`, `manifest.json` und `styles.css` nach `<vault>/.obsidian/plugins/llm-lab/` kopieren
-und das Plugin unter **Einstellungen → Community-Plugins** aktivieren.
+`main.js`, `manifest.json` und `styles.css` nach `<vault>/.obsidian/plugins/llm-lab/` kopieren und das Plugin unter **Einstellungen → Community-Plugins** aktivieren.
 
 ## Verwendung
 
-Die Aufzeichnung selbst braucht nichts zu starten und nichts zu klicken. Sobald ein
-Nachbarplugin die API aufruft, läuft sie von selbst. Zum Sichten und Bewerten öffnest du den
-Tab **LLM Lab** (Ribbon-Icon oder der Befehl „Aufzeichnungen öffnen") — er listet die Aufrufe neueste
-zuerst, zeigt zum ausgewählten den vollständigen Prompt samt Antwort und ist tastaturbedienbar:
-`j`/`k` bewegen die Auswahl, `g`/`b` bewerten den aktuellen Aufruf gut/schlecht, `Enter` öffnet
-Tags/Notiz/Korrektur, `Entf` löscht die Aufzeichnung. Darüber hinaus sind die einzigen drei
-Dinge, die du je mit LLM Lab tust, diese:
+Die Aufzeichnung selbst braucht nichts zu starten und nichts zu klicken. Sobald ein Nachbarplugin die API aufruft, läuft sie von selbst. Zum Sichten und Bewerten öffnest du den Tab **LLM Lab** (Ribbon-Icon oder der Befehl „Aufzeichnungen öffnen") — er listet die Aufrufe neueste zuerst, zeigt zum ausgewählten den vollständigen Prompt samt Antwort und ist tastaturbedienbar: `j`/`k` bewegen die Auswahl, `g`/`b` bewerten den aktuellen Aufruf gut/schlecht, `Enter` öffnet Tags/Notiz/Korrektur, `Entf` löscht die Aufzeichnung. Darüber hinaus sind die einzigen drei Dinge, die du je mit LLM Lab tust, diese:
 
-- **Auf die Statusleiste sehen.** Sie zeigt ein Punkt-Symbol und *„Lab: schreibt mit"* oder
-  ein Pause-Symbol und *„Lab: pausiert"*. Symbol **und** Text, nie Farbe allein.
-- **Für diese Sitzung pausieren.** Befehlspalette → **„LLM Lab: Mitschreiben pausieren oder
-  fortsetzen"**. Die Pause wird bewusst nicht gespeichert: Sie endet beim nächsten Start,
-  damit niemand nach einem *„gerade nicht"* wochenlang stumm pausiert bleibt.
-- **Die Traces lesen.** Sie sind schlichtes JSONL in
-  `<vault>/.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — ein Aufruf je Zeile, lesbar mit
-  jedem Editor, mit `jq` oder per Skript:
+- **Auf die Statusleiste sehen.** Sie zeigt ein Punkt-Symbol und *„Lab: schreibt mit"* oder ein Pause-Symbol und *„Lab: pausiert"*. Symbol **und** Text, nie Farbe allein.
+- **Für diese Sitzung pausieren.** Befehlspalette → **„LLM Lab: Mitschreiben pausieren oder fortsetzen"**. Die Pause wird bewusst nicht gespeichert: Sie endet beim nächsten Start, damit niemand nach einem *„gerade nicht"* wochenlang stumm pausiert bleibt.
+- **Die Traces lesen.** Sie sind schlichtes JSONL in `<vault>/.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — ein Aufruf je Zeile, lesbar mit jedem Editor, mit `jq` oder per Skript:
 
   ```bash
   jq -r 'select(.feature == "chat") | [.model, .latencyMs, .ttftMs] | @tsv' \
@@ -201,8 +123,7 @@ Das Plugin auszuschalten — oder zu entfernen — beendet die Aufzeichnung in d
 
 ## Für Plugin-Autoren
 
-LLM Labs einzige öffentliche Fläche für andere Plugins ist
-`app.plugins.plugins["llm-lab"]?.api`:
+LLM Labs einzige öffentliche Fläche für andere Plugins ist `app.plugins.plugins["llm-lab"]?.api`:
 
 ```ts
 interface LlmLabApi {
@@ -212,33 +133,15 @@ interface LlmLabApi {
 }
 ```
 
-`log()` ist bewusst fire-and-forget: Es gibt die vergebene id sofort zurück und schreibt
-asynchron auf die Platte, damit ein Aufrufer mitten im Stream nie ausgebremst oder blockiert
-wird. Die API defensiv lesen (LLM Lab ist womöglich nicht installiert) und `log()` **nie**
-`await`en — es gibt nichts zu erwarten.
+`log()` ist bewusst fire-and-forget: Es gibt die vergebene id sofort zurück und schreibt asynchron auf die Platte, damit ein Aufrufer mitten im Stream nie ausgebremst oder blockiert wird. Die API defensiv lesen (LLM Lab ist womöglich nicht installiert) und `log()` **nie** `await`en — es gibt nichts zu erwarten.
 
-**`apiVersion` steht auf `4`.** Sie gegen die eigene Konstante prüfen, bevor man sich auf die
-Form verlässt — diese Versionsnummer ist der Vertrag, bewusst anstelle einer Build-Kopplung
-zwischen zwei eigenständigen Repositories. Version 3 ergänzte `promptTemplate`, Version 4 `turnId`, zusätzlich zu
-den beiden Feldern aus Version 2 — ein Konsument sollte alle füllen, die er kann:
+**`apiVersion` steht auf `4`.** Sie gegen die eigene Konstante prüfen, bevor man sich auf die Form verlässt — diese Versionsnummer ist der Vertrag, bewusst anstelle einer Build-Kopplung zwischen zwei eigenständigen Repositories. Version 3 ergänzte `promptTemplate`, Version 4 `turnId`, zusätzlich zu den beiden Feldern aus Version 2 — ein Konsument sollte alle füllen, die er kann:
 
-- **`secrets?: string[]`** — die für diesen Aufruf verwendeten Endpunkt-Schlüssel. Sie dienen
-  ausschließlich als Maskierungsliste und werden nie Teil des Records. Ohne sie werden nur
-  wörtliche `Bearer`-Token erfasst.
-- **`contextPaths?: string[]`** — die Vault-Pfade der Notizen, deren Inhalt in diesen Aufruf
-  eingeflossen ist. Daran wird der Ordner-Ausschluss des Nutzers gemessen; ein Aufruf ohne
-  Pfade wird immer mitgeschrieben.
-- **`promptTemplate?: string`** — der stabile Anteil des System-Prompts: der Wortlaut, der eine
-  Prompt-*Fassung* ausmacht, ohne Retrieval-Kontext und ohne Nutzereingabe. LLM Lab bildet
-  daraus `promptTemplateHash`. Wer nichts meldet, bekommt keinen Hash — bewusst, denn ein Hash
-  über einen System-Prompt mit Aufruf-Inhalt gruppiert nichts. Besteht der gemeldete Wortlaut
-  aus übersetzten (i18n-)Bausteinen, ändert ein Wechsel der Obsidian-Oberflächensprache den
-  Wortlaut mit — und damit auch den Hash, zu Recht als neue Fassung gezählt, denn der Wortlaut
-  hat sich ja tatsächlich geändert.
+- **`secrets?: string[]`** — die für diesen Aufruf verwendeten Endpunkt-Schlüssel. Sie dienen ausschließlich als Maskierungsliste und werden nie Teil des Records. Ohne sie werden nur wörtliche `Bearer`-Token erfasst.
+- **`contextPaths?: string[]`** — die Vault-Pfade der Notizen, deren Inhalt in diesen Aufruf eingeflossen ist. Daran wird der Ordner-Ausschluss des Nutzers gemessen; ein Aufruf ohne Pfade wird immer mitgeschrieben.
+- **`promptTemplate?: string`** — der stabile Anteil des System-Prompts: der Wortlaut, der eine Prompt-*Fassung* ausmacht, ohne Retrieval-Kontext und ohne Nutzereingabe. LLM Lab bildet daraus `promptTemplateHash`. Wer nichts meldet, bekommt keinen Hash — bewusst, denn ein Hash über einen System-Prompt mit Aufruf-Inhalt gruppiert nichts. Besteht der gemeldete Wortlaut aus übersetzten (i18n-)Bausteinen, ändert ein Wechsel der Obsidian-Oberflächensprache den Wortlaut mit — und damit auch den Hash, zu Recht als neue Fassung gezählt, denn der Wortlaut hat sich ja tatsächlich geändert.
 
-- **`turnId?: string`** — eine Kennung, die alle Aufrufe einer einzelnen Nutzerhandlung teilen
-  (etwa die mehreren Modellaufrufe eines Agent-Zugs). LLM Lab reicht sie unverändert durch,
-  damit sich Aufzeichnungen später gruppieren lassen.
+- **`turnId?: string`** — eine Kennung, die alle Aufrufe einer einzelnen Nutzerhandlung teilen (etwa die mehreren Modellaufrufe eines Agent-Zugs). LLM Lab reicht sie unverändert durch, damit sich Aufzeichnungen später gruppieren lassen.
 
 Der vollständige Vertrag und seine Begründung stehen in [`AGENTS.md`](https://github.com/johannes-kaindl/llm-lab/blob/main/AGENTS.md).
 
@@ -254,11 +157,7 @@ Die Anleitungen sind auf Englisch.
 
 ## Mitwirken
 
-Beiträge sind willkommen. Der Arbeitsablauf steht in [CONTRIBUTING.md](https://github.com/johannes-kaindl/llm-lab/blob/main/CONTRIBUTING.md)
-(test-getrieben, `main` immer grün, Feature-Arbeit in `feat/<name>`, Conventional Commits),
-Architektur und Modul-Konventionen in [AGENTS.md](https://github.com/johannes-kaindl/llm-lab/blob/main/AGENTS.md). Das kanonische Repository liegt
-auf Forgejo (`git.jkaindl.de/jkaindl/llm-lab`); GitHub (`johannes-kaindl/llm-lab`) trägt die
-Releases und Issues.
+Beiträge sind willkommen. Der Arbeitsablauf steht in [CONTRIBUTING.md](https://github.com/johannes-kaindl/llm-lab/blob/main/CONTRIBUTING.md) (test-getrieben, `main` immer grün, Feature-Arbeit in `feat/<name>`, Conventional Commits), Architektur und Modul-Konventionen in [AGENTS.md](https://github.com/johannes-kaindl/llm-lab/blob/main/AGENTS.md). Das kanonische Repository liegt auf Forgejo (`git.jkaindl.de/jkaindl/llm-lab`); GitHub (`johannes-kaindl/llm-lab`) trägt die Releases und Issues.
 
 ## Lizenz
 

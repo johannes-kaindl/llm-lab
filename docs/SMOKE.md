@@ -1,24 +1,14 @@
 # GUI-Smoke — was gegen ein laufendes Obsidian geprüft wird
 
-`npm run smoke:gui` fährt die Abnahme-Prüfpunkte per CDP gegen ein **laufendes** Obsidian
-(CORE-TEST-02 b). Der Treiber liegt in `scripts/gui-smoke.ts`, die CDP-Brücke kommt zentral
-aus dem Dach (`../tools/obsidian-cdp/`) und wird importiert, nicht vendored.
+`npm run smoke:gui` fährt die Abnahme-Prüfpunkte per CDP gegen ein **laufendes** Obsidian (CORE-TEST-02 b). Der Treiber liegt in `scripts/gui-smoke.ts`, die CDP-Brücke kommt zentral aus dem Dach (`../tools/obsidian-cdp/`) und wird importiert, nicht vendored.
 
-**Warum dieses Repo ihn braucht:** Slice 1 hat 56 grüne Unit-Tests, aber `src/obsidian/vault_sink.ts`
-ist die dünne Naht zu Obsidians `DataAdapter` und gegen einen Mock nicht prüfbar. Die
-größenbasierte Rotation hängt daran, dass `adapter.stat()` für eine Datei unter `.obsidian/`
-ein `size` liefert; tut sie das nicht, fällt der Code auf `0` zurück, die Summe ist immer 0,
-die Grenze greift nie — und **nichts geht kaputt, es wächst nur still**.
+**Warum dieses Repo ihn braucht:** Slice 1 hat 56 grüne Unit-Tests, aber `src/obsidian/vault_sink.ts` ist die dünne Naht zu Obsidians `DataAdapter` und gegen einen Mock nicht prüfbar. Die größenbasierte Rotation hängt daran, dass `adapter.stat()` für eine Datei unter `.obsidian/` ein `size` liefert; tut sie das nicht, fällt der Code auf `0` zurück, die Summe ist immer 0, die Grenze greift nie — und **nichts geht kaputt, es wächst nur still**.
 
-Der Treiber spielt dabei den **Konsumenten selbst** (`api.log(...)` aus dem Renderer), statt
-ein Nachbarplugin und einen LLM-Endpunkt vorauszusetzen. Was hier rot ist, ist im Lab kaputt
-und nicht in der Verdrahtung eines Konsumenten.
+Der Treiber spielt dabei den **Konsumenten selbst** (`api.log(...)` aus dem Renderer), statt ein Nachbarplugin und einen LLM-Endpunkt vorauszusetzen. Was hier rot ist, ist im Lab kaputt und nicht in der Verdrahtung eines Konsumenten.
 
 ## Aufruf
 
-Der Treiber läuft gegen eine **Zweitinstanz** mit eigenem Profil und eigenem Port; die reguläre
-Instanz (9222) wird nie angefasst und nie beendet. `--port` ist Pflicht. Vertrauensdialog und
-Restricted Mode eines frischen Profils erledigt `bereiteInstanzVor` aus der zentralen Brücke.
+Der Treiber läuft gegen eine **Zweitinstanz** mit eigenem Profil und eigenem Port; die reguläre Instanz (9222) wird nie angefasst und nie beendet. `--port` ist Pflicht. Vertrauensdialog und Restricted Mode eines frischen Profils erledigt `bereiteInstanzVor` aus der zentralen Brücke.
 
 ```bash
 export STAGING_VAULTS_DIR=<verzeichnis ausserhalb der Repos>   # Ort: ../../AGENTS.md
@@ -35,47 +25,18 @@ npm run smoke:gui -- --port 9397 --vault llm-lab
 python3 ~/.claude/hooks/obsidian-cdp-lock.py release           # danach nur die eigene PID beenden
 ```
 
-Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht. Die Bilanz zählt in
-vier Zuständen (grün · rot · übersprungen · nichts gemessen), Nenner ist die Soll-Liste `PUNKTE`;
-ein Abbruch endet mit Exit 2. Der Ende-zu-Ende-Lauf `npm run smoke:e2e -- --port 9397` braucht
-ebenfalls `--port`.
+Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht. Die Bilanz zählt in vier Zuständen (grün · rot · übersprungen · nichts gemessen), Nenner ist die Soll-Liste `PUNKTE`; ein Abbruch endet mit Exit 2. Der Ende-zu-Ende-Lauf `npm run smoke:e2e -- --port 9397` braucht ebenfalls `--port`.
 
-`--vault` matcht exakt gegen `app.vault.getName()` (den Vault-**Ordnernamen**).
-`--keep` lässt Einstellungen und erfundene Trace-Dateien stehen, `--ignore-deploy` übergeht
-den Hash-Abgleich Arbeitsbaum ↔ Vault.
+`--vault` matcht exakt gegen `app.vault.getName()` (den Vault-**Ordnernamen**). `--keep` lässt Einstellungen und erfundene Trace-Dateien stehen, `--ignore-deploy` übergeht den Hash-Abgleich Arbeitsbaum ↔ Vault.
 
-**Läuft dieser Lauf gegen den eigenen Stand? Zwei Prüfungen, beide gegen den Pfad, den die
-LAUFENDE Instanz nennt** (`app.vault.adapter.basePath` + `app.vault.configDir`) — nicht gegen
-`stagingVaultDir("llm-lab")`:
+**Läuft dieser Lauf gegen den eigenen Stand? Zwei Prüfungen, beide gegen den Pfad, den die LAUFENDE Instanz nennt** (`app.vault.adapter.basePath` + `app.vault.configDir`) — nicht gegen `stagingVaultDir("llm-lab")`:
 
-1. **Hash-Abgleich über drei Dateien** (`main.js`, `manifest.json`, `styles.css`): misst das
-   vergessene Kopieren. Bricht ab, `--ignore-deploy` übergeht ihn. Gemessen am 2026-09-02: der Staging-Vault trug `manifest.json` 0.3.0 bei byte-identischer `main.js` 0.4.0, ein reiner `main.js`-Vergleich hätte das durchgewinkt.
-2. **`requireEigenerBuild`** (zentral, `../tools/obsidian-cdp/vault.ts`): beantwortet die
-   Frage, gegen die `manifest.version` **strukturell blind** ist — Store-Build und Repo-Build
-   tragen dieselbe Nummer. `fehlt`/`store-installiert`/`fremd` brechen ab; `ungeklaert`
-   **warnt nur** und hängt die Warnung zusätzlich an die Abschlusszeile, damit ein Lauf ohne
-   belegte Herkunft nicht aussieht wie einer mit.
+1. **Hash-Abgleich über drei Dateien** (`main.js`, `manifest.json`, `styles.css`): misst das vergessene Kopieren. Bricht ab, `--ignore-deploy` übergeht ihn. Gemessen am 2026-09-02: der Staging-Vault trug `manifest.json` 0.3.0 bei byte-identischer `main.js` 0.4.0, ein reiner `main.js`-Vergleich hätte das durchgewinkt.
+2. **`requireEigenerBuild`** (zentral, `../tools/obsidian-cdp/vault.ts`): beantwortet die Frage, gegen die `manifest.version` **strukturell blind** ist — Store-Build und Repo-Build tragen dieselbe Nummer. `fehlt`/`store-installiert`/`fremd` brechen ab; `ungeklaert` **warnt nur** und hängt die Warnung zusätzlich an die Abschlusszeile, damit ein Lauf ohne belegte Herkunft nicht aussieht wie einer mit.
 
-⚠️ **Bis zum 2026-09-02 leitete der Hash-Abgleich seinen Prüfgegenstand aus der Konvention
-ab (`stagingVaultDir(REPO_NAME)`) statt aus dem Lauf.** Das ist der Fehlgriff aus Lesson
-2026-09-02 (kuro-gamification): der Treiber dockt per `--vault` an ein **beliebiges** Fenster
-an, der Abgleich prüfte aber immer die Datei im Staging-Pfad. Ein Lauf gegen den Arbeits-Vault
-(dort liegt der Store-Build) wäre grün durchgelaufen, während der Staging-Vault brav den
-Repo-Stand trug — der Check hätte also genau den Fall nicht gesehen, für den er da ist.
-Deshalb steht der Abgleich seither **hinter** `attachTo`, nicht mehr davor: vor dem Verbinden
-ist gar nicht bekannt, gegen welchen Vault gemessen wird. **Geprüft wird, was gemessen wird.**
-Dachweiter Anlass: am 2026-08-30 standen 69 von 150 grünen Prüfpunkten einer ganzen
-Smoke-Runde auf einem Build, der nicht belegt der Repo-Stand war.
+⚠️ **Bis zum 2026-09-02 leitete der Hash-Abgleich seinen Prüfgegenstand aus der Konvention ab (`stagingVaultDir(REPO_NAME)`) statt aus dem Lauf.** Das ist der Fehlgriff aus Lesson 2026-09-02 (kuro-gamification): der Treiber dockt per `--vault` an ein **beliebiges** Fenster an, der Abgleich prüfte aber immer die Datei im Staging-Pfad. Ein Lauf gegen den Arbeits-Vault (dort liegt der Store-Build) wäre grün durchgelaufen, während der Staging-Vault brav den Repo-Stand trug — der Check hätte also genau den Fall nicht gesehen, für den er da ist. Deshalb steht der Abgleich seither **hinter** `attachTo`, nicht mehr davor: vor dem Verbinden ist gar nicht bekannt, gegen welchen Vault gemessen wird. **Geprüft wird, was gemessen wird.** Dachweiter Anlass: am 2026-08-30 standen 69 von 150 grünen Prüfpunkten einer ganzen Smoke-Runde auf einem Build, der nicht belegt der Repo-Stand war.
 
-**Der Treiber lädt das Plugin selbst neu, bevor der erste inhaltliche Prüfpunkt läuft.**
-Grund: der Hash-Abgleich oben vergleicht nur **Dateien** (Arbeitsbaum vs. Vault), nicht was
-Obsidian gerade **geladen** hat. Das Plugin-Objekt im laufenden Fenster stammt vom letzten
-`enablePlugin` — typischerweise dem Öffnen des Vaults — und kann damit älter sein als der
-gerade deployte Stand, selbst wenn der Hash-Abgleich grün ist. Gemessen am 2026-08-23: ein
-Lauf ohne den frühen Reload maß in einem länger offenen Vault-Fenster `apiVersion 1`, obwohl
-`main.js` längst `apiVersion 2` baute — ein falscher Befund, kein echter Regress. Der Reload
-direkt nach dem Hash-Abgleich (derselbe Mechanismus wie in Prüfpunkt 7,
-`disablePlugin`/`enablePlugin` + Warten auf `api.status()`) schließt das.
+**Der Treiber lädt das Plugin selbst neu, bevor der erste inhaltliche Prüfpunkt läuft.** Grund: der Hash-Abgleich oben vergleicht nur **Dateien** (Arbeitsbaum vs. Vault), nicht was Obsidian gerade **geladen** hat. Das Plugin-Objekt im laufenden Fenster stammt vom letzten `enablePlugin` — typischerweise dem Öffnen des Vaults — und kann damit älter sein als der gerade deployte Stand, selbst wenn der Hash-Abgleich grün ist. Gemessen am 2026-08-23: ein Lauf ohne den frühen Reload maß in einem länger offenen Vault-Fenster `apiVersion 1`, obwohl `main.js` längst `apiVersion 2` baute — ein falscher Befund, kein echter Regress. Der Reload direkt nach dem Hash-Abgleich (derselbe Mechanismus wie in Prüfpunkt 7, `disablePlugin`/`enablePlugin` + Warten auf `api.status()`) schließt das.
 
 ## Prüfpunkte (32)
 
@@ -99,19 +60,11 @@ direkt nach dem Hash-Abgleich (derselbe Mechanismus wie in Prüfpunkt 7,
 | 27 | `log()` wirft auch bei fehlerhaftem Input nicht | — |
 | 28 | Ohne aktives Lab findet ein Konsument nichts und bricht nicht | 11 (ohne Konsument) |
 
-Die vier neuen Punkte (16b–16e, Slice-2-Vertragserweiterung) sitzen bewusst direkt nach dem
-Bearer-Punkt (16), nicht am Ende der Liste: sie prüfen dieselbe Zeile im Vertrag (Schlüssel-
-Maskierung, jetzt mit echter Schlüsselliste statt der leeren aus Slice 1) bzw. den neuen
-Ordner-Filter. **Reihenfolge innerhalb der vier ist Absicht:** die Gegenprobe (16d, ein nicht
-ausgeschlossener Pfad kommt an) steht vor der Abwesenheitsmessung (16e, ein ausgeschlossener
-Pfad erzeugt nichts) — ein Punkt, der Abwesenheit misst, muss vorher belegen, dass unter den
-gleichen Bedingungen überhaupt geschrieben würde, sonst ist er auch dann grün, wenn gerade gar
-nichts funktioniert.
+Die vier neuen Punkte (16b–16e, Slice-2-Vertragserweiterung) sitzen bewusst direkt nach dem Bearer-Punkt (16), nicht am Ende der Liste: sie prüfen dieselbe Zeile im Vertrag (Schlüssel- Maskierung, jetzt mit echter Schlüsselliste statt der leeren aus Slice 1) bzw. den neuen Ordner-Filter. **Reihenfolge innerhalb der vier ist Absicht:** die Gegenprobe (16d, ein nicht ausgeschlossener Pfad kommt an) steht vor der Abwesenheitsmessung (16e, ein ausgeschlossener Pfad erzeugt nichts) — ein Punkt, der Abwesenheit misst, muss vorher belegen, dass unter den gleichen Bedingungen überhaupt geschrieben würde, sonst ist er auch dann grün, wenn gerade gar nichts funktioniert.
 
 ### Die fünf Punkte zur deklarativen Settings-API (22–26)
 
-Dazugekommen mit der Migration auf `getSettingDefinitions()` (0.2.0). Sie messen den Pfad,
-den **keine** vitest-Suite erreicht — und den es im Alltag doppelt gibt:
+Dazugekommen mit der Migration auf `getSettingDefinitions()` (0.2.0). Sie messen den Pfad, den **keine** vitest-Suite erreicht — und den es im Alltag doppelt gibt:
 
 | # | Prüft | Warum er nicht weggelassen werden kann |
 |---|---|---|
@@ -121,39 +74,19 @@ den **keine** vitest-Suite erreicht — und den es im Alltag doppelt gibt:
 | 25 | Eine ungültige Zahl wird **auch ohne `validate()`** verworfen | `validate` wertet nur der native Renderer aus; der Kit-Walker kennt es nicht. Ohne eigene Wache schriebe der Fallback-Pfad `NaN`. |
 | 26 | Einstellungen sind über Obsidians Einstellungs-Suche auffindbar | Das ist der reale Nutzen der Migration — genau das, was die Store-Warnung `prefer-setting-definitions` bemängelt. |
 
-Zwei Fallen, beide am 2026-08-23 gegen 1.13.7 gemessen und beide sahen zuerst wie ein
-Plugin-Defekt aus: das Suchfeld reagiert **nicht** auf `feld.value = x` (es braucht den
-nativen Prototyp-Setter), und die Treffer stehen in `.setting-search-result-tab`, nicht in
-einem `.setting-item`-Container. Ein geratener Selektor zählt dort immer 0 — und meldet damit
-„nicht auffindbar" für ein Plugin, das auffindbar ist.
+Zwei Fallen, beide am 2026-08-23 gegen 1.13.7 gemessen und beide sahen zuerst wie ein Plugin-Defekt aus: das Suchfeld reagiert **nicht** auf `feld.value = x` (es braucht den nativen Prototyp-Setter), und die Treffer stehen in `.setting-search-result-tab`, nicht in einem `.setting-item`-Container. Ein geratener Selektor zählt dort immer 0 — und meldet damit „nicht auffindbar" für ein Plugin, das auffindbar ist.
 
-⚠️ **Punkt 23 taugt nicht als Vorher/Nachher-Beleg**, und das ist seine Bauart, kein Mangel:
-vor der Migration existiert kein nativer Pfad, er vergleicht dort zweimal dasselbe `display()`
-und ist zwangsläufig grün. Er bewacht den neuen Zustand gegen künftige Drift zwischen den
-Pfaden; die Vorher/Nachher-Aussage tragen 22, 24, 25 und 26.
+⚠️ **Punkt 23 taugt nicht als Vorher/Nachher-Beleg**, und das ist seine Bauart, kein Mangel: vor der Migration existiert kein nativer Pfad, er vergleicht dort zweimal dasselbe `display()` und ist zwangsläufig grün. Er bewacht den neuen Zustand gegen künftige Drift zwischen den Pfaden; die Vorher/Nachher-Aussage tragen 22, 24, 25 und 26.
 
 ### Was der Smoke NICHT abdeckt
 
-Die **Verdrahtung eines echten Konsumenten** — Handover-Schritte 6, 8, 9, 10, 11 mit
-`vault-rag` (Chat, Umformatieren, Smart Apply, Endpunkt-Testknopf, deaktiviertes Lab) — braucht
-ein zweites Plugin und einen erreichbaren LLM-Endpunkt. Die Punkte 14 und 23 prüfen dieselbe
-**Zusage** über den simulierten Konsumenten, nicht denselben **Weg**.
+Die **Verdrahtung eines echten Konsumenten** — Handover-Schritte 6, 8, 9, 10, 11 mit `vault-rag` (Chat, Umformatieren, Smart Apply, Endpunkt-Testknopf, deaktiviertes Lab) — braucht ein zweites Plugin und einen erreichbaren LLM-Endpunkt. Die Punkte 14 und 23 prüfen dieselbe **Zusage** über den simulierten Konsumenten, nicht denselben **Weg**.
 
-Der Reload in Punkt 7 ist `disablePlugin`/`enablePlugin`, nicht Obsidians `Cmd+R` — beides
-lässt `onload` neu laufen, aber nur der App-Reload prüft zusätzlich, dass nichts in einer
-anderen Schicht überdauert.
+Der Reload in Punkt 7 ist `disablePlugin`/`enablePlugin`, nicht Obsidians `Cmd+R` — beides lässt `onload` neu laufen, aber nur der App-Reload prüft zusätzlich, dass nichts in einer anderen Schicht überdauert.
 
 ## Prüfpunkte 16–22 (Task 13, Slice A „Bewerten", 2026-09-16)
 
-Sieben neue Punkte für die Bewertungs-Ansicht — Sektionsnummerierung folgt den Kommentaren in
-`scripts/gui-smoke.ts` selbst (§16–22), nicht dem älteren Nummernschema der Tabelle oben (das
-schon vor dieser Task von der tatsächlichen Reihenfolge im Code abwich). **Präzisierung, damit
-das nicht als Widerspruch zur alten 38/38-Bilanz gelesen wird:** vor dieser Task standen 41
-`record()`-AUFRUFSTELLEN im Quelltext, davon 3 in zueinander exklusiven Verzweigungen (if/else
-bzw. eine Dreier-Verzweigung) — tatsächlich AUSGEFÜHRT wurden davon nur 38. Die alte
-38/38-Angabe (Kopfzeile bzw. Durchläufe-Tabelle) war also korrekt; gedriftet ist nur die
-**Sektionsnummerierung** in den Code-Kommentaren (`// --- N. ...`), nicht die Prüfpunkt-Bilanz.
-Nicht in dieser Task nachgezogen, s. Meldung an den Master.
+Sieben neue Punkte für die Bewertungs-Ansicht — Sektionsnummerierung folgt den Kommentaren in `scripts/gui-smoke.ts` selbst (§16–22), nicht dem älteren Nummernschema der Tabelle oben (das schon vor dieser Task von der tatsächlichen Reihenfolge im Code abwich). **Präzisierung, damit das nicht als Widerspruch zur alten 38/38-Bilanz gelesen wird:** vor dieser Task standen 41 `record()`-AUFRUFSTELLEN im Quelltext, davon 3 in zueinander exklusiven Verzweigungen (if/else bzw. eine Dreier-Verzweigung) — tatsächlich AUSGEFÜHRT wurden davon nur 38. Die alte 38/38-Angabe (Kopfzeile bzw. Durchläufe-Tabelle) war also korrekt; gedriftet ist nur die **Sektionsnummerierung** in den Code-Kommentaren (`// --- N. ...`), nicht die Prüfpunkt-Bilanz. Nicht in dieser Task nachgezogen, s. Meldung an den Master.
 
 | # | Prüft |
 |---|---|
@@ -166,19 +99,9 @@ Nicht in dieser Task nachgezogen, s. Meldung an den Master.
 | 22 | Löschen entfernt die Zeile aus der Trace-Datei, übrige Zeilen bleiben stehen |
 
 **Zwei Fehler beim ersten Lauf gefunden und behoben, beide bereits dokumentierte Fallen:**
-- Punkt 19 fehlte das `return` im CDP-Ausdruck (`Cdp.evaluate` wickelt den String in eine
-  async-IIFE; ein Ausdruck ohne `return` liefert `undefined` — genau die in
-  `tools/obsidian-cdp/README.md` beschriebene Falle). Führte zu einem Abbruch der gesamten
-  Restlaufzeit (`Cannot read properties of undefined (reading 'filter')`), nicht zu einem roten
-  Einzelpunkt.
-- Punkt 22 suchte den destruktiven Bestätigungs-Knopf nur über `.mod-warning` — `applyDestructive`
-  (Kit) schreibt ab Obsidian 1.13 `mod-destructive` und fällt erst darunter auf `mod-warning`
-  zurück (UI-STANDARD §7, dort bereits an zwei anderen Repos gemessen). Auf 1.14.2 blieb der Klick
-  wirkungslos, der Punkt lief in den Timeout. Selektor auf beide Klassen erweitert.
-- Zusätzlich: der bestehende Vertragspunkt 1 prüfte `apiVersion === 3` — Task 1 dieses Plans hatte
-  `LLM_LAB_API_VERSION` bereits auf 4 gehoben, der Treiber trägt die Zahl aber als eigene Kopie
-  (Kommentar an der Stelle sagt das selbst: „muss bei jedem Bump manuell nachziehen") und wurde
-  in Task 1s Dateiliste nicht mitgeführt. Nachgezogen.
+- Punkt 19 fehlte das `return` im CDP-Ausdruck (`Cdp.evaluate` wickelt den String in eine async-IIFE; ein Ausdruck ohne `return` liefert `undefined` — genau die in `tools/obsidian-cdp/README.md` beschriebene Falle). Führte zu einem Abbruch der gesamten Restlaufzeit (`Cannot read properties of undefined (reading 'filter')`), nicht zu einem roten Einzelpunkt.
+- Punkt 22 suchte den destruktiven Bestätigungs-Knopf nur über `.mod-warning` — `applyDestructive` (Kit) schreibt ab Obsidian 1.13 `mod-destructive` und fällt erst darunter auf `mod-warning` zurück (UI-STANDARD §7, dort bereits an zwei anderen Repos gemessen). Auf 1.14.2 blieb der Klick wirkungslos, der Punkt lief in den Timeout. Selektor auf beide Klassen erweitert.
+- Zusätzlich: der bestehende Vertragspunkt 1 prüfte `apiVersion === 3` — Task 1 dieses Plans hatte `LLM_LAB_API_VERSION` bereits auf 4 gehoben, der Treiber trägt die Zahl aber als eigene Kopie (Kommentar an der Stelle sagt das selbst: „muss bei jedem Bump manuell nachziehen") und wurde in Task 1s Dateiliste nicht mitgeführt. Nachgezogen.
 
 ## Durchläufe
 
@@ -196,9 +119,7 @@ Nicht in dieser Task nachgezogen, s. Meldung an den Master.
 
 ### Gegenprobe zum Herkunfts-Guard (2026-09-02) — alle vier Ausgänge
 
-Ein Guard, der nie gegen einen fremden Build lief, belegt nichts. Alle vier Ausgänge von
-`buildHerkunft` einzeln provoziert, jeder mit der Bedingung, unter der er **überhaupt
-erreichbar** ist:
+Ein Guard, der nie gegen einen fremden Build lief, belegt nichts. Alle vier Ausgänge von `buildHerkunft` einzeln provoziert, jeder mit der Bedingung, unter der er **überhaupt erreichbar** ist:
 
 | Ausgang | Hergestellt durch | Gemessen |
 |---|---|---|
@@ -207,203 +128,75 @@ erreichbar** ist:
 | `ungeklaert` | nur Repo-`main.js` beiseite | **Warnung, kein Abbruch** (exit 0) — Abschlusszeile trägt den Hinweis |
 | `fehlt` | Vault-`main.js` beiseite | Abbruch, „liegt keine main.js" (exit 1) |
 
-Alle vier mit `--ignore-deploy`, sonst schlägt der 3-Datei-Hash-Abgleich zuerst zu und die
-Gegenprobe misst den falschen Guard. Rückbau per `trap`, gegen den Ausgangsstand gehasht.
+Alle vier mit `--ignore-deploy`, sonst schlägt der 3-Datei-Hash-Abgleich zuerst zu und die Gegenprobe misst den falschen Guard. Rückbau per `trap`, gegen den Ausgangsstand gehasht.
 
-⚠️ **Die Bedingungsspalte ist der Punkt, nicht die Dekoration.** Solange `repoMainJs`
-existiert, entscheidet der sha1-Vergleich, und die Ausgänge sind **nur** `deployt`/`fremd` —
-`store-installiert` und `ungeklaert` sind dann unerreichbar. Wer bloß ein Suffix anhängt und
-„Store-Installation" erwartet, bekommt `fremd`, prüft zwei Ausgänge und **glaubt, er habe
-vier geprüft**. Deshalb muss für die beiden der Repo-Build weichen (realistischer Fall:
-frischer Klon ohne `npm run build`).
+⚠️ **Die Bedingungsspalte ist der Punkt, nicht die Dekoration.** Solange `repoMainJs` existiert, entscheidet der sha1-Vergleich, und die Ausgänge sind **nur** `deployt`/`fremd` — `store-installiert` und `ungeklaert` sind dann unerreichbar. Wer bloß ein Suffix anhängt und „Store-Installation" erwartet, bekommt `fremd`, prüft zwei Ausgänge und **glaubt, er habe vier geprüft**. Deshalb muss für die beiden der Repo-Build weichen (realistischer Fall: frischer Klon ohne `npm run build`).
 
-**Der Beweis für die Lesson ist ein anderer als diese vier.** Sie belegen, dass
-`requireEigenerBuild` wirkt — nicht, dass der **Umzug des Prüfgegenstands** wirkt. Dafür
-ein Lauf gegen ein fremdes Fenster:
+**Der Beweis für die Lesson ist ein anderer als diese vier.** Sie belegen, dass `requireEigenerBuild` wirkt — nicht, dass der **Umzug des Prüfgegenstands** wirkt. Dafür ein Lauf gegen ein fremdes Fenster:
 
 ```
 alter Code hätte geprüft:  60_StagingVaults/llm-lab/…      → alle 3 Dateien identisch → GRÜN
 neuer Code prüft:          60_StagingVaults/koda-agent/…   → Abbruch
 ```
 
-Gemessen mit `--vault koda-agent`: `Im Vault liegt keine main.js: /…/koda-agent/.obsidian/plugins/llm-lab/main.js`.
-Der Lauf bricht vor jedem Eingriff ab, ein fremdes Fenster nimmt also keinen Schaden.
+Gemessen mit `--vault koda-agent`: `Im Vault liegt keine main.js: /…/koda-agent/.obsidian/plugins/llm-lab/main.js`. Der Lauf bricht vor jedem Eingriff ab, ein fremdes Fenster nimmt also keinen Schaden.
 
-Die Gegenprobe baute gleichzeitig ein: `vault_sink.list` liefert `bytes: 0` (der stille
-`stat()`-Fehlerfall) → Punkt 11 rot; Lucide-Icon `circle-dott` → Punkt 3 rot; `shouldLog`
-ignoriert `excludedFeatures` → Punkt 14 rot; PII-Schalter unter das Begriffe-Feld verschoben →
-Punkt 19 rot. **Punkt 10 blieb dabei grün** — `adapter.stat()` liefert weiterhin eine Größe,
-nur liest sie niemand mehr. Die beiden Punkte messen also tatsächlich Verschiedenes; das ist
-der Grund, warum die Wirkung (Punkt 11) zusätzlich zur Zahl (Punkt 10) geprüft wird.
+Die Gegenprobe baute gleichzeitig ein: `vault_sink.list` liefert `bytes: 0` (der stille `stat()`-Fehlerfall) → Punkt 11 rot; Lucide-Icon `circle-dott` → Punkt 3 rot; `shouldLog` ignoriert `excludedFeatures` → Punkt 14 rot; PII-Schalter unter das Begriffe-Feld verschoben → Punkt 19 rot. **Punkt 10 blieb dabei grün** — `adapter.stat()` liefert weiterhin eine Größe, nur liest sie niemand mehr. Die beiden Punkte messen also tatsächlich Verschiedenes; das ist der Grund, warum die Wirkung (Punkt 11) zusätzlich zur Zahl (Punkt 10) geprüft wird.
 
 ## Ende-zu-Ende ueber die Plugin-Grenze — 2026-08-24, 9/9 gruen; 2026-08-30, 9/9 und danach 2× 10/10 gruen
 
-**2026-08-30 (Task 8, `promptTemplateHash`/`apiVersion` 3, `feat/prompttemplate-hash`
-`e50f0ba` / vault-rag `1df2cd1`):** unveraendert 9/9, inklusive der Gegenprobe mit
-ausgeschlossenem Ordner. `apiVersion 3` am laufenden Plugin bestaetigt, der Feldname im
-geschriebenen Record ist `promptTemplateHash` (nicht mehr `systemPromptHash`).
+**2026-08-30 (Task 8, `promptTemplateHash`/`apiVersion` 3, `feat/prompttemplate-hash` `e50f0ba` / vault-rag `1df2cd1`):** unveraendert 9/9, inklusive der Gegenprobe mit ausgeschlossenem Ordner. `apiVersion 3` am laufenden Plugin bestaetigt, der Feldname im geschriebenen Record ist `promptTemplateHash` (nicht mehr `systemPromptHash`).
 
-**2026-08-30 abends (Wrapper-Rueckbau, `a05ce0b`-Nachfolger):** **2× 10/10 gruen**,
-zwei Laeufe hintereinander im selben Fenster — genau die Gegenprobe, die es vorher nicht gab.
-Der zehnte Punkt ist neu („Aufraeumen setzt api.log zurueck"). Dazwischen die Handmessung,
-die im ersten Anlauf gekippt war: ein direkter `api.log()`-Aufruf im selben Fenster nach
-Lauf 1 vergab eine id, warf nichts und die Zeile stand wirklich auf der Platte
-(`api.__wrapped` und `window.__e2e` beide `undefined`).
+**2026-08-30 abends (Wrapper-Rueckbau, `a05ce0b`-Nachfolger):** **2× 10/10 gruen**, zwei Laeufe hintereinander im selben Fenster — genau die Gegenprobe, die es vorher nicht gab. Der zehnte Punkt ist neu („Aufraeumen setzt api.log zurueck"). Dazwischen die Handmessung, die im ersten Anlauf gekippt war: ein direkter `api.log()`-Aufruf im selben Fenster nach Lauf 1 vergab eine id, warf nichts und die Zeile stand wirklich auf der Platte (`api.__wrapped` und `window.__e2e` beide `undefined`).
 
-⚠️ **Ein gruener Pruefpunkt allein belegt hier nichts** — er prueft `typeof api.log ===
-"function"`, und das war die tote Closure auch. Deshalb zusaetzlich eine **Negativkontrolle**
-im selben Fenster: die alte Bauart nachgestellt (ungeschuetzter Wrapper, danach nur
-`delete window.__e2e`) und `api.log()` gerufen — sie liefert wortgleich
-`Cannot read properties of undefined (reading 'push')`, danach sofort zurueckgebaut. Erst
-damit ist gezeigt, dass der Pruefpunkt einen echten Fehlerfall abdeckt und nicht bloss einen,
-den es nicht mehr gibt.
+⚠️ **Ein gruener Pruefpunkt allein belegt hier nichts** — er prueft `typeof api.log === "function"`, und das war die tote Closure auch. Deshalb zusaetzlich eine **Negativkontrolle** im selben Fenster: die alte Bauart nachgestellt (ungeschuetzter Wrapper, danach nur `delete window.__e2e`) und `api.log()` gerufen — sie liefert wortgleich `Cannot read properties of undefined (reading 'push')`, danach sofort zurueckgebaut. Erst damit ist gezeigt, dass der Pruefpunkt einen echten Fehlerfall abdeckt und nicht bloss einen, den es nicht mehr gibt.
 
-**Treiber-Befund, kein Produktbefund — behoben am 2026-08-30, s. Lauf unten.** Der Treiber
-wrappte `api.log` mit einem durchreichenden Spy und raeumte am Ende nur `window.__e2e` weg,
-nicht den Wrapper selbst. Ein Folgeaufruf von `api.log` in derselben Fenster-Sitzung starb
-dann in der toten Closure (`Cannot read properties of undefined (reading 'push')`) —
-**bevor** die echte Implementierung erreicht wurde, was wie „log() schreibt nichts" aussah;
-`reportToLab` faengt den Fehler im Konsumenten weg, die Aufzeichnung hoerte also lautlos auf.
-Gemessen bei der Vorbereitung von Step 5 (Handmessung im selben Fenster direkt nach
-`npm run smoke:e2e`), und es hat die Abnahme im ersten Anlauf gekippt: das Produkt war
-fehlerfrei, der Prueftstand kaputt.
+**Treiber-Befund, kein Produktbefund — behoben am 2026-08-30, s. Lauf unten.** Der Treiber wrappte `api.log` mit einem durchreichenden Spy und raeumte am Ende nur `window.__e2e` weg, nicht den Wrapper selbst. Ein Folgeaufruf von `api.log` in derselben Fenster-Sitzung starb dann in der toten Closure (`Cannot read properties of undefined (reading 'push')`) — **bevor** die echte Implementierung erreicht wurde, was wie „log() schreibt nichts" aussah; `reportToLab` faengt den Fehler im Konsumenten weg, die Aufzeichnung hoerte also lautlos auf. Gemessen bei der Vorbereitung von Step 5 (Handmessung im selben Fenster direkt nach `npm run smoke:e2e`), und es hat die Abnahme im ersten Anlauf gekippt: das Produkt war fehlerfrei, der Prueftstand kaputt.
 
-**Was jetzt gilt:** der Treiber legt das Original in `api.__e2eOrig` ab und setzt es im
-Aufraeumblock zurueck (samt `__wrapped`, sonst ersetzt auch ein zweiter Lauf den toten
-Wrapper nicht mehr); zusaetzlich prueft der Wrapper selbst `window.__e2e`, weil der
-Aufraeumblock bei einem Abbruch gar nicht erst laeuft. **Pruefpunkt 10** misst es mit, die
-Gegenprobe ist ein zweiter Lauf im selben Fenster. Merksatz: **wer wrappt, muss un-wrappen.**
+**Was jetzt gilt:** der Treiber legt das Original in `api.__e2eOrig` ab und setzt es im Aufraeumblock zurueck (samt `__wrapped`, sonst ersetzt auch ein zweiter Lauf den toten Wrapper nicht mehr); zusaetzlich prueft der Wrapper selbst `window.__e2e`, weil der Aufraeumblock bei einem Abbruch gar nicht erst laeuft. **Pruefpunkt 10** misst es mit, die Gegenprobe ist ein zweiter Lauf im selben Fenster. Merksatz: **wer wrappt, muss un-wrappen.**
 
-Getrackt als `scripts/e2e-crossplugin.ts` (`npm run smoke:e2e`) — **nicht** Teil von
-`npm run gate` oder `smoke:gui`, weil er als einziger Treiber eine Fremdinstallation
-voraussetzt (beide Plugins echt im selben Vault, erreichbarer Chat-Endpunkt).
+Getrackt als `scripts/e2e-crossplugin.ts` (`npm run smoke:e2e`) — **nicht** Teil von `npm run gate` oder `smoke:gui`, weil er als einziger Treiber eine Fremdinstallation voraussetzt (beide Plugins echt im selben Vault, erreichbarer Chat-Endpunkt).
 
-**Warum das ein eigener Lauf ist und kein Pruefpunkt im Treiber:** unser GUI-Smoke ruft
-`api.log()` selbst auf, vault-rags ruft ein Lab-**Stub** auf. Beide Treiber ueberspringen damit
-genau die Strecke, die Slice 2 neu verdrahtet hat — vault-rag → Plugin-Grenze → llm-lab → Platte.
-Gefahren im Vault `llm-lab` (beide Plugins echt installiert), mit einem **durchreichenden**
-Spy auf `api.log` (wrappt und ruft das Original), damit die echte Strecke vollstaendig bleibt.
+**Warum das ein eigener Lauf ist und kein Pruefpunkt im Treiber:** unser GUI-Smoke ruft `api.log()` selbst auf, vault-rags ruft ein Lab-**Stub** auf. Beide Treiber ueberspringen damit genau die Strecke, die Slice 2 neu verdrahtet hat — vault-rag → Plugin-Grenze → llm-lab → Platte. Gefahren im Vault `llm-lab` (beide Plugins echt installiert), mit einem **durchreichenden** Spy auf `api.log` (wrappt und ruft das Original), damit die echte Strecke vollstaendig bleibt.
 
-Gemessen: `apiVersion 2` am laufenden Plugin · ein Chat ueber die Oberflaeche erzeugt **eine**
-Trace-Zeile (`plugin=vault-retrieval`, `feature=chat`) · `contextPaths` steht **nicht** im
-geschriebenen Record, obwohl vault-rag fuenf Pfade ueber die Grenze mitschickte (Steuerdatum,
-kein Inhalt — die Zusage haelt) · Gegenprobe mit `excludedFolders: ["Notes"]` und `strict`:
-**keine** neue Zeile, waehrend `api.log()` nachweislich gerufen wurde und der Chat ungestoert
-durchlief (der Filter bremst den Konsumenten nicht).
+Gemessen: `apiVersion 2` am laufenden Plugin · ein Chat ueber die Oberflaeche erzeugt **eine** Trace-Zeile (`plugin=vault-retrieval`, `feature=chat`) · `contextPaths` steht **nicht** im geschriebenen Record, obwohl vault-rag fuenf Pfade ueber die Grenze mitschickte (Steuerdatum, kein Inhalt — die Zusage haelt) · Gegenprobe mit `excludedFolders: ["Notes"]` und `strict`: **keine** neue Zeile, waehrend `api.log()` nachweislich gerufen wurde und der Chat ungestoert durchlief (der Filter bremst den Konsumenten nicht).
 
-**Der Lauf hat eine Grenze der Nutzer-Zusage gefunden, die so nirgends stand — und sie sitzt
-im Treiber-Bau, nicht im Produktivcode.** Der erste Versuch meldete „vault-rag schickte KEINE
-contextPaths", und die Gegenprobe schrieb trotz Ausschluss eine Zeile. Ursache: `currentPaths()`
-ist `pinned ∪ autoDocs`, und `autoDocs` fuellt ein 400-ms-Debounce beim Tippen, den `submit()`
-ausdruecklich abbricht. Ein Treiber, der den Text setzt und **sofort** klickt, sendet garantiert
-ohne Kontext — ein Mensch tippt und wartet. Nach dem Warten auf die Kontext-Chips: fuenf Pfade,
-alles gruen.
+**Der Lauf hat eine Grenze der Nutzer-Zusage gefunden, die so nirgends stand — und sie sitzt im Treiber-Bau, nicht im Produktivcode.** Der erste Versuch meldete „vault-rag schickte KEINE contextPaths", und die Gegenprobe schrieb trotz Ausschluss eine Zeile. Ursache: `currentPaths()` ist `pinned ∪ autoDocs`, und `autoDocs` fuellt ein 400-ms-Debounce beim Tippen, den `submit()` ausdruecklich abbricht. Ein Treiber, der den Text setzt und **sofort** klickt, sendet garantiert ohne Kontext — ein Mensch tippt und wartet. Nach dem Warten auf die Kontext-Chips: fuenf Pfade, alles gruen.
 
 Zwei Folgerungen ueber diesen Lauf hinaus:
-- **Wer eine Oberflaeche skriptet, muss ihre Debounces mitspielen, nicht ueberholen.** Sonst
-  misst man einen Zustand, den ein Benutzer nie erzeugt — und haelt ihn fuer einen Defekt.
-- **Die Ordner-Filter-Zusage laeuft je AUFRUF, nicht je Plugin.** Ein Chat ohne angehaengte
-  Kontextnotizen meldet keine Pfade und wird deshalb auch bei ausgeschlossenem Ordner
-  mitgeschrieben — korrekt (keine Notiz beteiligt, nichts auszuschliessen), aber die
-  Formulierung im Settings-Tab und in beiden READMEs sprach von *Plugins* und legte damit
-  „vault-rag meldet Pfade, also ist vault-rag abgedeckt" nahe. Wortlaut am 2026-08-24
-  praezisiert.
+- **Wer eine Oberflaeche skriptet, muss ihre Debounces mitspielen, nicht ueberholen.** Sonst misst man einen Zustand, den ein Benutzer nie erzeugt — und haelt ihn fuer einen Defekt.
+- **Die Ordner-Filter-Zusage laeuft je AUFRUF, nicht je Plugin.** Ein Chat ohne angehaengte Kontextnotizen meldet keine Pfade und wird deshalb auch bei ausgeschlossenem Ordner mitgeschrieben — korrekt (keine Notiz beteiligt, nichts auszuschliessen), aber die Formulierung im Settings-Tab und in beiden READMEs sprach von *Plugins* und legte damit „vault-rag meldet Pfade, also ist vault-rag abgedeckt" nahe. Wortlaut am 2026-08-24 praezisiert.
 
 ## Gegenprobe `promptTemplateHash` — 2026-08-30, die eigentliche Abnahme des Vorhabens
 
-Task 8 (`promptTemplateHash`, `apiVersion` 2 → 3) loest genau das Problem, das die
-Konsumenten-Abnahme unten am 2026-08-23 gefunden hatte: `systemPromptHash` trennte auf
-vault-rags Chat-Pfad keine Prompt-Fassungen, sondern Aufrufe. Gegen den alten Code ergaben
-zwei Fragen an denselben unveraenderten Prompt zwei verschiedene Hashes (`43b854f4` /
-`93712a00`). Die Abnahme dafuer: **zwei Chat-Fragen mit unterschiedlichem Retrieval-Kontext
-stellen und pruefen, ob beide Records denselben Hash tragen.**
+Task 8 (`promptTemplateHash`, `apiVersion` 2 → 3) loest genau das Problem, das die Konsumenten-Abnahme unten am 2026-08-23 gefunden hatte: `systemPromptHash` trennte auf vault-rags Chat-Pfad keine Prompt-Fassungen, sondern Aufrufe. Gegen den alten Code ergaben zwei Fragen an denselben unveraenderten Prompt zwei verschiedene Hashes (`43b854f4` / `93712a00`). Die Abnahme dafuer: **zwei Chat-Fragen mit unterschiedlichem Retrieval-Kontext stellen und pruefen, ob beide Records denselben Hash tragen.**
 
-Gefahren im Vault `llm-lab`, beide Plugins frisch geladen, ueber die echte Oberflaeche
-(Eingabefeld tippen, auf Kontext-Chips warten, senden — wie in `smoke:e2e`):
+Gefahren im Vault `llm-lab`, beide Plugins frisch geladen, ueber die echte Oberflaeche (Eingabefeld tippen, auf Kontext-Chips warten, senden — wie in `smoke:e2e`):
 
-- **Chat, Frage A** ("Fasse zusammen, was in 'Latency and first token' steht.") →
-  `promptTemplateHash: "ee498b56"`. Kontext: 5 Notizen, System-Nachricht über 2.000 Zeichen
-  inkl. aller fuenf Notizinhalte.
-- **Chat, Frage B**, in derselben Konversation weitergefragt ("Was sagt 'Keeping recordings
-  small' zur Trace-Groesse?") → `promptTemplateHash: "ee498b56"` — **identisch zu A**,
-  obwohl die tatsaechliche System-Nachricht laenger ist (traegt jetzt zusaetzlich Frage A
-  und die Antwort darauf) und die zweite Nutzerfrage komplett anders lautet.
-- **`reformat:freetext`, Anweisung A** ("Fasse das in einem Satz auf Englisch zusammen.") →
-  `promptTemplateHash: "55d55d47"`.
-- **`reformat:freetext`, Anweisung B** ("Formuliere das als Frage um.") →
-  `promptTemplateHash: "55d55d47"` — **identisch zu A**, trotz komplett anderer Anweisung
-  im System-Prompt (die Anweisung selbst steht wörtlich in der System-Nachricht, `def.
-  promptTemplate()` liefert fuer `freetext` aber nur die feste Basis-Instruktion, nicht die
-  Anweisung).
+- **Chat, Frage A** ("Fasse zusammen, was in 'Latency and first token' steht.") → `promptTemplateHash: "ee498b56"`. Kontext: 5 Notizen, System-Nachricht über 2.000 Zeichen inkl. aller fuenf Notizinhalte.
+- **Chat, Frage B**, in derselben Konversation weitergefragt ("Was sagt 'Keeping recordings small' zur Trace-Groesse?") → `promptTemplateHash: "ee498b56"` — **identisch zu A**, obwohl die tatsaechliche System-Nachricht laenger ist (traegt jetzt zusaetzlich Frage A und die Antwort darauf) und die zweite Nutzerfrage komplett anders lautet.
+- **`reformat:freetext`, Anweisung A** ("Fasse das in einem Satz auf Englisch zusammen.") → `promptTemplateHash: "55d55d47"`.
+- **`reformat:freetext`, Anweisung B** ("Formuliere das als Frage um.") → `promptTemplateHash: "55d55d47"` — **identisch zu A**, trotz komplett anderer Anweisung im System-Prompt (die Anweisung selbst steht wörtlich in der System-Nachricht, `def. promptTemplate()` liefert fuer `freetext` aber nur die feste Basis-Instruktion, nicht die Anweisung).
 
-**Ergebnis: das Vorhaben erreicht sein Ziel.** Der Hash bleibt je Feature stabil, unabhaengig
-von Retrieval-Kontext, Konversationsverlauf und (bei `freetext`) der Nutzer-Anweisung —
-genau die Eigenschaft, die `systemPromptHash` auf demselben Pfad nicht hatte. Die beiden
-Feature-Hashes (`chat` vs. `reformat:freetext`) unterscheiden sich voneinander, wie erwartet
-(verschiedene Templates) — verglichen wird nur INNERHALB eines Features.
+**Ergebnis: das Vorhaben erreicht sein Ziel.** Der Hash bleibt je Feature stabil, unabhaengig von Retrieval-Kontext, Konversationsverlauf und (bei `freetext`) der Nutzer-Anweisung — genau die Eigenschaft, die `systemPromptHash` auf demselben Pfad nicht hatte. Die beiden Feature-Hashes (`chat` vs. `reformat:freetext`) unterscheiden sich voneinander, wie erwartet (verschiedene Templates) — verglichen wird nur INNERHALB eines Features.
 
-**Nicht in dieser Messung, aber strukturell bekannt:** `feature: "smart-apply"` liefert selbst
-zwei stabile Hashes, keinen einzigen — `buildRestructurePrompt` baut fuer den Modus „additiv"
-eine andere System-Nachricht als fuer die uebrigen Modi. Korrekt, weil es zwei Fassungen sind,
-aber eine Auswertung, die nur nach `feature` gruppiert, sieht zwei Cluster ohne erkennbaren
-Grund.
+**Nicht in dieser Messung, aber strukturell bekannt:** `feature: "smart-apply"` liefert selbst zwei stabile Hashes, keinen einzigen — `buildRestructurePrompt` baut fuer den Modus „additiv" eine andere System-Nachricht als fuer die uebrigen Modi. Korrekt, weil es zwei Fassungen sind, aber eine Auswertung, die nur nach `feature` gruppiert, sieht zwei Cluster ohne erkennbaren Grund.
 
-**Treiber-Falle dabei, dieselbe wie oben:** der erste Versuch dieser Messung schrieb ueberhaupt
-keine Trace-Zeilen — nicht weil `shouldLog` sie verwarf, sondern weil der vorangegangene
-`smoke:e2e`-Lauf im selben Fenster `api.log` bereits mit einer toten Closure ueberschrieben
-hatte (s. oben). Nach dem Neuladen beider Plugins lief die Messung sauber.
+**Treiber-Falle dabei, dieselbe wie oben:** der erste Versuch dieser Messung schrieb ueberhaupt keine Trace-Zeilen — nicht weil `shouldLog` sie verwarf, sondern weil der vorangegangene `smoke:e2e`-Lauf im selben Fenster `api.log` bereits mit einer toten Closure ueberschrieben hatte (s. oben). Nach dem Neuladen beider Plugins lief die Messung sauber.
 
 ## GUI-Smoke vault-rag (Staging-Vault `vault-rag`, separat vom Vault `llm-lab`) — 2026-08-30
 
-`npm run smoke:gui -- --vault vault-rag` in vault-rag selbst, gegen `1df2cd1` (deployt).
-**25/30 gruen.** Fuenf rote Punkte, zwei davon sind der bekannte, dokumentierte
-Deckungsluecken-Fund dieser Fixture (nur je EIN Endpunkt konfiguriert — "Zeile 2 traegt den
-Prioritaets-Knopf", "Klick setzt die Zeile an die Spitze"), **kein Rueckschritt.**
+`npm run smoke:gui -- --vault vault-rag` in vault-rag selbst, gegen `1df2cd1` (deployt). **25/30 gruen.** Fuenf rote Punkte, zwei davon sind der bekannte, dokumentierte Deckungsluecken-Fund dieser Fixture (nur je EIN Endpunkt konfiguriert — "Zeile 2 traegt den Prioritaets-Knopf", "Klick setzt die Zeile an die Spitze"), **kein Rueckschritt.**
 
-**Die anderen drei sind neu und ein Treiber-/Umgebungs-Befund, keine Produktregression:**
-"Embedding: genau eine Zeile als aktiv markiert" (0 von 1), "Chat: genau eine Zeile als aktiv
-markiert" (0 von 1) und "Alle Zustandstexte sind bekannte Formulierungen" (`"active",
-"active"`) schlagen fehl, weil `scripts/gui-smoke.ts` die Zustandstexte hart gegen deutsche
-Literale prueft (`aktiv`, `nicht erreichbar`, `pruefe…`, …), die Obsidian-Instanz in diesem
-Lauf aber mit Oberflaeche **en** lief (`localStorage.getItem("language") === "en"`,
-`moment.locale() === "en"` — gemessen per CDP direkt am Fenster) und deshalb "active" statt
-"aktiv" rendert. Dieselbe Instanz zeigte auch fuer den Vault `llm-lab` "Oberflaeche en"
-(s. Tabelle oben) — die Sprache ist eine Eigenschaft des **laufenden Obsidian-Prozesses**,
-nicht des einzelnen Vaults, und acht Vault-Fenster liefen zum Zeitpunkt dieses Laufs
-gleichzeitig in derselben Instanz (mehrere parallele Sessions). Die Sprache selbst zu
-korrigieren wurde bewusst unterlassen, um laufende Messungen anderer Sessions am selben
-Port nicht zu stoeren. Betroffen ist ausschliesslich das Rendering der Endpunkt-Zustandszeile
-in vault-rags eigenem UI-Code (`i18n`-Text) plus die Haertung des dortigen Treibers gegen
-Nicht-Deutsch — beides liegt ausserhalb dieser Task (keine Aenderung an vault-rag-Code, nur
-gemessen und eingeordnet). Mit deutscher Oberflaeche waeren nach dieser Diagnose 27/30 zu
-erwarten (die zwei Endpunkt-Luecken bleiben bestehen).
+**Die anderen drei sind neu und ein Treiber-/Umgebungs-Befund, keine Produktregression:** "Embedding: genau eine Zeile als aktiv markiert" (0 von 1), "Chat: genau eine Zeile als aktiv markiert" (0 von 1) und "Alle Zustandstexte sind bekannte Formulierungen" (`"active", "active"`) schlagen fehl, weil `scripts/gui-smoke.ts` die Zustandstexte hart gegen deutsche Literale prueft (`aktiv`, `nicht erreichbar`, `pruefe…`, …), die Obsidian-Instanz in diesem Lauf aber mit Oberflaeche **en** lief (`localStorage.getItem("language") === "en"`, `moment.locale() === "en"` — gemessen per CDP direkt am Fenster) und deshalb "active" statt "aktiv" rendert. Dieselbe Instanz zeigte auch fuer den Vault `llm-lab` "Oberflaeche en" (s. Tabelle oben) — die Sprache ist eine Eigenschaft des **laufenden Obsidian-Prozesses**, nicht des einzelnen Vaults, und acht Vault-Fenster liefen zum Zeitpunkt dieses Laufs gleichzeitig in derselben Instanz (mehrere parallele Sessions). Die Sprache selbst zu korrigieren wurde bewusst unterlassen, um laufende Messungen anderer Sessions am selben Port nicht zu stoeren. Betroffen ist ausschliesslich das Rendering der Endpunkt-Zustandszeile in vault-rags eigenem UI-Code (`i18n`-Text) plus die Haertung des dortigen Treibers gegen Nicht-Deutsch — beides liegt ausserhalb dieser Task (keine Aenderung an vault-rag-Code, nur gemessen und eingeordnet). Mit deutscher Oberflaeche waeren nach dieser Diagnose 27/30 zu erwarten (die zwei Endpunkt-Luecken bleiben bestehen).
 
-Ein separat gefahrener Direktvergleich der zugrundeliegenden Such-Funktion (`api.search()`
-sechsmal einzeln statt gebuendelt in einer CDP-Runde) bestaetigt, dass die Retrieval-Logik
-selbst intakt ist: **6/6 Notizen finden sich ueber ihren eigenen Wortlaut** (Rang 0) — genau
-der Wert, den der reguläre Lauf oben auch zeigt. Der erste Versuch des GUI-Smoke war an
-diesem Punkt in ein hartes `Runtime.evaluate`-Timeout (30 s) gelaufen, weil das dort
-konfigurierte Embedding-Modell (`qwen3-embedding:8b`) beim ersten (kalten) Aufruf in dieser
-Session mehrere Sekunden pro Embedding brauchte und der Pruefpunkt bis zu sechs solcher
-Aufrufe in einer einzigen CDP-Runde buendelt (6× > 30 s); nach dem Aufwaermen (Modell im
-Speicher) lag derselbe Aufruf bei 150-190 ms und der volle Lauf kam durch. Reiner
-Kaltstart-/Timeout-Effekt der Umgebung, keine Code-Aenderung noetig oder vorgenommen.
+Ein separat gefahrener Direktvergleich der zugrundeliegenden Such-Funktion (`api.search()` sechsmal einzeln statt gebuendelt in einer CDP-Runde) bestaetigt, dass die Retrieval-Logik selbst intakt ist: **6/6 Notizen finden sich ueber ihren eigenen Wortlaut** (Rang 0) — genau der Wert, den der reguläre Lauf oben auch zeigt. Der erste Versuch des GUI-Smoke war an diesem Punkt in ein hartes `Runtime.evaluate`-Timeout (30 s) gelaufen, weil das dort konfigurierte Embedding-Modell (`qwen3-embedding:8b`) beim ersten (kalten) Aufruf in dieser Session mehrere Sekunden pro Embedding brauchte und der Pruefpunkt bis zu sechs solcher Aufrufe in einer einzigen CDP-Runde buendelt (6× > 30 s); nach dem Aufwaermen (Modell im Speicher) lag derselbe Aufruf bei 150-190 ms und der volle Lauf kam durch. Reiner Kaltstart-/Timeout-Effekt der Umgebung, keine Code-Aenderung noetig oder vorgenommen.
 
 ## Konsumenten-Abnahme (Handover-Schritte 6, 8, 9, 10, 11)
 
-Am 2026-08-23 einmalig von Hand gegen den echten Konsumenten gefahren — `vault-rag`
-(Branch `feat/llm-lab-consumer`, 0.25.0) im selben Vault, LM Studio als Chat-Endpunkt
-(CORS aktiv, aus dem Renderer gemessen), Ollama `qwen3-embedding:8b` für den Index
-(5 Notizen). Nicht automatisiert: die Prüfpunkte gehören dem Konsumenten und damit in
-`vault-rag/scripts/gui-smoke.ts`, nicht hierher. Als Task dort abgelegt.
+Am 2026-08-23 einmalig von Hand gegen den echten Konsumenten gefahren — `vault-rag` (Branch `feat/llm-lab-consumer`, 0.25.0) im selben Vault, LM Studio als Chat-Endpunkt (CORS aktiv, aus dem Renderer gemessen), Ollama `qwen3-embedding:8b` für den Index (5 Notizen). Nicht automatisiert: die Prüfpunkte gehören dem Konsumenten und damit in `vault-rag/scripts/gui-smoke.ts`, nicht hierher. Als Task dort abgelegt.
 
-⚠️ **Der Prüf-Vault trägt `vault-retrieval` nur so lange, bis jemand `--setup` fährt.** Das
-Fixture aktiviert bewusst **nur** `llm-lab` (sonst malen fremde Plugins in jede Messung und in
-jedes spätere Bild). Wer die Konsumenten-Schritte wiederholen will, deployt vault-rag erneut in
-`~/StagingVaults/llm-lab/.obsidian/plugins/vault-retrieval/` und aktiviert es im laufenden
-Obsidian — `app.plugins.loadManifests()` **vor** `enablePlugin`, sonst schlägt das Aktivieren
-ohne Fehlermeldung fehl (Obsidian liest die Manifeste beim Start). Ebenso wirkt
-`smartApplyEnabled` erst nach einem Plugin-Reload — das Panel wird beim Laden aufgebaut.
+⚠️ **Der Prüf-Vault trägt `vault-retrieval` nur so lange, bis jemand `--setup` fährt.** Das Fixture aktiviert bewusst **nur** `llm-lab` (sonst malen fremde Plugins in jede Messung und in jedes spätere Bild). Wer die Konsumenten-Schritte wiederholen will, deployt vault-rag erneut in `~/StagingVaults/llm-lab/.obsidian/plugins/vault-retrieval/` und aktiviert es im laufenden Obsidian — `app.plugins.loadManifests()` **vor** `enablePlugin`, sonst schlägt das Aktivieren ohne Fehlermeldung fehl (Obsidian liest die Manifeste beim Start). Ebenso wirkt `smartApplyEnabled` erst nach einem Plugin-Reload — das Panel wird beim Laden aufgebaut.
 
 | Schritt | Ergebnis |
 |---|---|
@@ -413,46 +206,16 @@ ohne Fehlermeldung fehl (Obsidian liest die Manifeste beim Start). Ebenso wirkt
 | 10 · Endpunkt-Testknopf | 🟢 der Lauf fand statt (Notice „Thinking wird unterdrückt"), **keine** Zeile — `settings-probe` steht ab Werk in der Ausschlussliste |
 | 11 · Lab deaktiviert | 🟢 Chat lief vollständig durch (Sende-Knopf zurück auf „Senden"), Antwort korrekt, keine Notice, **keine** Zeile |
 
-**Ein Abbruch wird als solcher aufgezeichnet** (Nebenbefund): ein per „Stop" abgebrochener
-Chat erzeugte eine Zeile mit `error: "Aborted"`, `ttftMs 2060`, `latencyMs 439980` — und
-`response.content: ""`. Der bis zum Abbruch gestreamte Text geht dabei verloren; das ist
-eine Eigenschaft des Konsumenten (`chat_client.ts` meldet im `catch` `content: ""`), nicht
-des Labs, und für die Fehlersuche wäre der Teiltext der interessantere Teil.
+**Ein Abbruch wird als solcher aufgezeichnet** (Nebenbefund): ein per „Stop" abgebrochener Chat erzeugte eine Zeile mit `error: "Aborted"`, `ttftMs 2060`, `latencyMs 439980` — und `response.content: ""`. Der bis zum Abbruch gestreamte Text geht dabei verloren; das ist eine Eigenschaft des Konsumenten (`chat_client.ts` meldet im `catch` `content: ""`), nicht des Labs, und für die Fehlersuche wäre der Teiltext der interessantere Teil.
 
-**Der Smart-Apply-Lauf ist der beste Beleg dafür, wofür das Lab da ist.** Das Panel zeigte
-keinen Fehler und kein Ergebnis. Die Trace-Zeile sagt, warum: `reasoning` 14.083 Zeichen,
-`content` **leer**, `finishReason: "length"`, kein `ttftMs`. Das Modell hat das gesamte
-Token-Budget (`smartApplyMaxTokens: 4096`) im Denken verbraucht und nie eine Antwort
-begonnen — bei eingeschaltetem Thinking teilen sich Denken und Antwort dieses Budget. Ohne
-Aufzeichnung wäre die Beobachtung „Smart Apply hat nichts gemacht" gewesen. Das ist ein
-Befund am Konsumenten, nicht am Lab; er gehört in **vault-rags** Cockpit und ist dort
-abgelegt.
+**Der Smart-Apply-Lauf ist der beste Beleg dafür, wofür das Lab da ist.** Das Panel zeigte keinen Fehler und kein Ergebnis. Die Trace-Zeile sagt, warum: `reasoning` 14.083 Zeichen, `content` **leer**, `finishReason: "length"`, kein `ttftMs`. Das Modell hat das gesamte Token-Budget (`smartApplyMaxTokens: 4096`) im Denken verbraucht und nie eine Antwort begonnen — bei eingeschaltetem Thinking teilen sich Denken und Antwort dieses Budget. Ohne Aufzeichnung wäre die Beobachtung „Smart Apply hat nichts gemacht" gewesen. Das ist ein Befund am Konsumenten, nicht am Lab; er gehört in **vault-rags** Cockpit und ist dort abgelegt.
 
 ### Was die Abnahme über das Datenmodell ergeben hat
 
-**`systemPromptHash` trennt beim ersten realen Konsumenten keine Prompt-Fassungen, sondern
-Aufrufe.** `record.ts` dokumentiert den Hash als „soll zwei Prompt-Fassungen unterscheidbar
-machen". Gemessen: vault-rags Chat packt den kompletten Retrieval-Kontext **in die
-System-Nachricht** (2557 Zeichen, Notizinhalte); zwei Fragen an denselben unveränderten
-Prompt ergaben `43b854f4` und `93712a00`. Für eine Auswertung „hat Prompt-Version B besser
-abgeschnitten als A" ist das Feld auf diesem Pfad damit wertlos — es gruppiert nichts.
-Das ist kein Defekt in Slice 1 (der Hash tut, was der Code sagt), aber eine Annahme, die die
-Bewertungs-Schicht nicht erben darf. Wer Slice 2 baut, braucht entweder einen Hash über den
-**stabilen** Prompt-Anteil oder ein eigenes Feld dafür.
+**`systemPromptHash` trennt beim ersten realen Konsumenten keine Prompt-Fassungen, sondern Aufrufe.** `record.ts` dokumentiert den Hash als „soll zwei Prompt-Fassungen unterscheidbar machen". Gemessen: vault-rags Chat packt den kompletten Retrieval-Kontext **in die System-Nachricht** (2557 Zeichen, Notizinhalte); zwei Fragen an denselben unveränderten Prompt ergaben `43b854f4` und `93712a00`. Für eine Auswertung „hat Prompt-Version B besser abgeschnitten als A" ist das Feld auf diesem Pfad damit wertlos — es gruppiert nichts. Das ist kein Defekt in Slice 1 (der Hash tut, was der Code sagt), aber eine Annahme, die die Bewertungs-Schicht nicht erben darf. Wer Slice 2 baut, braucht entweder einen Hash über den **stabilen** Prompt-Anteil oder ein eigenes Feld dafür.
 
-**Es hängt am Pfad, nicht am Konsumenten** — dieselbe Abnahme liefert die Gegenprobe: Smart
-Apply schickt einen System-Prompt ohne Retrieval-Kontext (958 Zeichen), dort ist der Hash
-stabil und tut genau das, was `record.ts` verspricht. Ein Feld, das je nach aufrufendem
-Feature etwas anderes bedeutet, ist deshalb das Problem — nicht ein kaputter Hash.
+**Es hängt am Pfad, nicht am Konsumenten** — dieselbe Abnahme liefert die Gegenprobe: Smart Apply schickt einen System-Prompt ohne Retrieval-Kontext (958 Zeichen), dort ist der Hash stabil und tut genau das, was `record.ts` verspricht. Ein Feld, das je nach aufrufendem Feature etwas anderes bedeutet, ist deshalb das Problem — nicht ein kaputter Hash.
 
-**Aufgelöst mit `apiVersion` 3 (2026-08-30).** Der Konsument meldet den stabilen Prompt-Anteil
-als `promptTemplate`; daraus entsteht `promptTemplateHash`. Ohne Meldung entsteht kein Hash —
-bewusst kein Rückfall auf die ganze System-Nachricht, weil ein mehrdeutiges Feld schlimmer ist
-als ein fehlendes. Die Nachmessung beim Entwurf fand einen zweiten Fall, den diese Abnahme
-übersehen hatte: `reformat:freetext` trägt die Nutzer-Anweisung im System-Prompt und war
-ebenso instabil — die Abnahme hatte `reformat:to-list` gefahren, das stabil ist.
+**Aufgelöst mit `apiVersion` 3 (2026-08-30).** Der Konsument meldet den stabilen Prompt-Anteil als `promptTemplate`; daraus entsteht `promptTemplateHash`. Ohne Meldung entsteht kein Hash — bewusst kein Rückfall auf die ganze System-Nachricht, weil ein mehrdeutiges Feld schlimmer ist als ein fehlendes. Die Nachmessung beim Entwurf fand einen zweiten Fall, den diese Abnahme übersehen hatte: `reformat:freetext` trägt die Nutzer-Anweisung im System-Prompt und war ebenso instabil — die Abnahme hatte `reformat:to-list` gefahren, das stabil ist.
 
-**2026-10-14 (Welle 22, Modell-Runde): `smoke:e2e` 10/10 grün gegen `google/gemma-4-e4b` und `qwen3-embedding:8b`, Zweitinstanz, Obsidian 1.14.4.**
-Der Treiber prüfte `apiVersion 3`, das Plugin meldet seit dem 2026-09-03 `4`; er liest die Version jetzt wie `gui-smoke.ts` aus `LLM_LAB_API_VERSION`, es gibt keine eigene Zahl mehr.
-Zwei Voraussetzungen, die im Vault fehlten und sich als falsches Rot zeigten: ein installiertes vault-retrieval ab 0.41 (der Stand 0.30.0 im Staging-Vault rief `api.log` nie) und ein Index (`_vaultrag/index.bin`, Befehl `vault-retrieval:reindex-vault`).
-Ohne Index meldet der Treiber „0 Notiz(en) recherchiert“ und die beiden Punkte zu `contextPaths` und zum Ordner-Filter werden rot, ohne dass ein Produktfehler vorliegt.
+**2026-10-14 (Welle 22, Modell-Runde): `smoke:e2e` 10/10 grün gegen `google/gemma-4-e4b` und `qwen3-embedding:8b`, Zweitinstanz, Obsidian 1.14.4.** Der Treiber prüfte `apiVersion 3`, das Plugin meldet seit dem 2026-09-03 `4`; er liest die Version jetzt wie `gui-smoke.ts` aus `LLM_LAB_API_VERSION`, es gibt keine eigene Zahl mehr. Zwei Voraussetzungen, die im Vault fehlten und sich als falsches Rot zeigten: ein installiertes vault-retrieval ab 0.41 (der Stand 0.30.0 im Staging-Vault rief `api.log` nie) und ein Index (`_vaultrag/index.bin`, Befehl `vault-retrieval:reindex-vault`). Ohne Index meldet der Treiber „0 Notiz(en) recherchiert“ und die beiden Punkte zu `contextPaths` und zum Ordner-Filter werden rot, ohne dass ein Produktfehler vorliegt.
