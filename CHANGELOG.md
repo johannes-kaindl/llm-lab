@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-02
+
 ### Changed
 
 - **LLM Lab now requires Obsidian 1.15.1 or newer** (was 1.8.7). The settings tab is built from Obsidian's declarative settings only; the fallback rendering for older versions is gone.
