@@ -1,18 +1,16 @@
 ---
 paths:
-  - "src/core/trace_store.ts"
-  - "src/core/trace_reader.ts"
-  - "src/core/rotation.ts"
-  - "src/core/dataset.ts"
-  - "src/core/dataset_store.ts"
-  - "src/obsidian/vault_sink.ts"
-  - "tests/core/trace_store.test.ts"
-  - "tests/core/trace_reader.test.ts"
-  - "tests/core/rotation.test.ts"
-  - "tests/core/dataset_store.test.ts"
+  - "src/vendor/kit-app/llm-lab/core/trace-store.ts"
+  - "src/vendor/kit-app/llm-lab/core/trace-reader.ts"
+  - "src/vendor/kit-app/llm-lab/core/rotation.ts"
+  - "src/vendor/kit-app/llm-lab/core/dataset.ts"
+  - "src/vendor/kit-app/llm-lab/core/dataset-store.ts"
+  - "src/vendor/kit-obsidian/vault-file-sink.ts"
 ---
 
 # Trace-Schicht — Schreiben, Rotieren, Entfernen
+
+> Der Code liegt in `obsidian-kit` (`src/apps/llm-lab/`, Tests `tests/apps/llm-lab/`) und ist hier nur vendort (`src/vendor/`): nie hier ändern, sondern im Kit, dann Tag, Pin und `sh tools/sync-kit.sh`. Pfade unten, die `src/core/…` oder `src/obsidian/…` nennen, meinen die Datei gleichen Namens im Kit (kebab-case).
 
 Gotchas zum Ablegen der Records: Sink, Promise-Kette, Rotation.
 

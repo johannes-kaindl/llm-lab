@@ -12,6 +12,10 @@
 //   Marker fuer solche Faelle: `// STORE-SCHULD:` + wo die Abloesung geplant ist.
 export default [
   {
+    // Vendorte Kit-Module sind verbatim-Snapshots (tools/sync-kit.sh) — sie werden nie von Hand editiert und tragen deshalb keine eigene Lint-Verantwortung dieses Repos; das Kit lintet sie selbst.
+    ignores: ["src/vendor/**"],
+  },
+  {
     // Type-aware Linting braucht das Build-tsconfig des Repos. Achtung Falle
     // (json_viewer 1.9.0): ein obsidian→Mock-paths-Alias im referenzierten tsconfig
     // laesst die type-aware Regeln auf einen losen Mock aufloesen → no-unsafe-*-Kaskade.
@@ -23,9 +27,4 @@ export default [
       },
     },
   },
-  // Die STORE-SCHULD auf `settings-tab/prefer-setting-definitions` ist am 2026-08-23
-  // abgeloest: LabSettingTab faehrt den Zweigleisig-Weg (getSettingDefinitions() +
-  // Kit-Walker als display()-Fallback). Der Override gehoert im selben Zug weg — bleibt
-  // er stehen, ist der lokale Lint fuer genau die Warnung blind, deren Behebung er
-  // behauptet, und „gruen" belegt dann nichts (LESSONS 2026-08-17, vault-crews).
 ];

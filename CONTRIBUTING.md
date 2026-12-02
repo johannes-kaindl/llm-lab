@@ -36,17 +36,16 @@ Run these locally before you commit, and make sure they're green:
 - **Tests:** `npm test` — the suite is test-driven (Vitest).
 - **Typecheck:** `npm run typecheck` (and `npm run typecheck:test` for the test sources) — must be clean.
 - **Lint:** `npm run lint` — an inline-`eslint-disable` gate followed by ESLint, including the `eslint-plugin-obsidianmd` store-review checks.
-- **Purity:** `npm run check:pure` — `src/core/` must never import `obsidian`; the reusable record-building, redaction, rotation and logging-decision logic has to stay testable in plain Node.
 - **All of the above at once:** `npm run gate`.
 - **Pre-commit hooks:** let them run; don't skip them with `--no-verify`.
 
 The project is test-driven, so new behavior should arrive with tests.
 
-All user-facing strings (settings, notices, the status-bar text) go through the i18n module (`src/core/i18n/strings.ts`) with English canonical + German translation; never hard-code UI text — see [`AGENTS.md`](AGENTS.md) § Conventions. A `t()` call must never sit at module level or in a class field initializer — `setLang()` runs in `onload`, after module evaluation, so a module-level `t()` silently freezes to the default language. Both `tests/i18n/keys.test.ts` (module-level-`t()` guard, widened to catch `let`/`var`, class fields and `export default`) and a running gate defend this.
+All user-facing strings live in `strings.ts` of the app in obsidian-kit (English canonical + German translation); never hard-code UI text — see [`AGENTS.md`](AGENTS.md) § Conventions. A `t()` call must never sit at module level or in a class field initializer — `setLang()` runs in `onload`, after module evaluation, so a module-level `t()` silently freezes to the default language. The guard is `tests/apps/llm-lab/strings.test.ts` in obsidian-kit.
 
 ## Architecture in one paragraph
 
-`src/core/` is the pure kernel — the trace-record builder, secret and PII redaction, the rotation decision, and the logging-settings gate (`shouldLog`) — with no `obsidian` import anywhere in the tree (`npm run check:pure` enforces this). `src/obsidian/` is the thin adapter layer: the settings tab and the `DataAdapter`-backed trace sink. `plugin_api.ts` is the public contract other Obsidian plugins call through `plugin.api`; it is a thin adapter over the core, not the core itself, in the same shape as `vault-rag/src/plugin_api.ts`. The full rationale, including the two-layer data model and the redaction order, lives in [`AGENTS.md`](AGENTS.md).
+The whole implementation lives in [obsidian-kit](https://github.com/johannes-kaindl/obsidian-kit) under `src/apps/llm-lab/` (`core/` is pure, with no `obsidian` import; `obsidian/` holds the view, the settings tab and the app wiring) and is vendored here into `src/vendor/` by `tools/kit-sync.json`. This repository only contains the plugin shell (`src/main.ts` mounts the app and exposes `plugin.api`), the generated `styles.css`, the manifest, a wiring test and the GUI smoke driver. Change behaviour in the kit, release a kit tag, then re-vendor here (`sh tools/sync-kit.sh`) and never edit `src/vendor/` by hand. The full rationale, including the two-layer data model and the redaction order, lives in [`AGENTS.md`](AGENTS.md).
 
 ## Where to work
 

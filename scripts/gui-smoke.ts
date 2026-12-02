@@ -3,7 +3,7 @@
  * statt von Hand (CORE-TEST-02 b).
  *
  * Warum dieses Repo ihn besonders braucht: Slice 1 hat 56 gruene Unit-Tests, aber der
- * **Datei-Weg** (`src/obsidian/vault_sink.ts`) ist gegen einen Mock gar nicht pruefbar —
+ * **Datei-Weg** (`src/vendor/kit-obsidian/vault-file-sink.ts`) ist gegen einen Mock gar nicht pruefbar —
  * er ist die duenne Naht zu Obsidians `DataAdapter`, und genau dieser Adapter hat sich im
  * Workspace zweimal anders verhalten als seine Typdefinition versprach (`rmdir(path,false)`
  * loeschte nichts, `writeBinary` kuerzte die Zieldatei). Die groessenbasierte Rotation haengt
@@ -73,7 +73,7 @@ import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/ob
 // Befund I5: die apiVersion war dreimal veraltet, weil der Treiber sie als eigene Zahl
 // mitfuehrte. Ein Lesezugriff auf die Quelle statt einer Kopie schliesst die Luecke
 // strukturell — es gibt nichts mehr, das beim naechsten Bump vergessen werden kann.
-import { LLM_LAB_API_VERSION } from "../src/plugin_api.js";
+import { LLM_LAB_API_VERSION } from "../src/vendor/kit-app/llm-lab/core/api.js";
 
 const PLUGIN_ID = "llm-lab";
 const REPO_NAME = "llm-lab";
@@ -259,7 +259,7 @@ async function main(): Promise<void> {
     if (savedSettings && !keep) {
       const zurueck = await cdp.evaluate<{ datei: string }>(`
         const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-        if (p) { p.settings = ${JSON.stringify(savedSettings)}; await p.saveSettings(); }
+        if (p) { p.lab.settings = ${JSON.stringify(savedSettings)}; await p.lab.saveSettings(); }
         // Am ERGEBNIS messen, nicht am Objekt im Speicher: ein Aufraeumer, der sichtbar
         // aufraeumt und die Datei nicht anfasst, ist der teuerste Fehlerfall.
         return { datei: await app.vault.adapter.read(${JSON.stringify(".obsidian/plugins/" + PLUGIN_ID + "/data.json")}).catch(() => "") };
@@ -328,7 +328,7 @@ async function main(): Promise<void> {
     `);
     // Der Treiber ist selbst ein Konsument dieses Vertrags — anders als vault-rags
     // `lab_client.ts` (fremdes Repo, kann nur eine Kopie fuehren) liest er die apiVersion
-    // hier direkt aus `src/plugin_api.ts` (Befund I5: war dreimal veraltet, s. Import oben).
+    // hier direkt aus `src/vendor/kit-app/llm-lab/core/api.ts` (Befund I5: war dreimal veraltet, s. Import oben).
     record("Anbieter-Vertrag haengt am Plugin-Objekt (apiVersion, status, log)",
       vertrag.apiVersion === LLM_LAB_API_VERSION && vertrag.recording === true && vertrag.logTyp === "function",
       `apiVersion ${String(vertrag.apiVersion)} · recording ${String(vertrag.recording)}`);
@@ -421,7 +421,7 @@ async function main(): Promise<void> {
     // Die einzige Stelle, die gegen einen Mock nicht pruefbar ist. Gewartet wird auf das
     // ERSCHEINEN der id, nicht auf eine Sekundenzahl: `write()` ist fire-and-forget.
     savedSettings = await cdp.evaluate<Settings>(`
-      return JSON.parse(JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings));
+      return JSON.parse(JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].lab.settings));
     `);
     console.log(`  (Einstellungen gesichert: ${JSON.stringify(savedSettings)})`);
 
@@ -465,8 +465,8 @@ async function main(): Promise<void> {
       // keepDays bleibt auf dem Vorwert (7) — die uralte Datei faellt darueber. maxBytes
       // wird unter die Fuellung gedrueckt, damit die GESTRIGE Datei nur ueber die Groesse
       // fallen kann: sie liegt innerhalb von keepDays, die Altersregel fasst sie nicht an.
-      p.settings.maxBytes = 2000;
-      await p.saveSettings();
+      p.lab.settings.maxBytes = 2000;
+      await p.lab.saveSettings();
       return true;
     `);
     await cdp.evaluate(logRuf("rotation-trigger"));
@@ -495,8 +495,8 @@ async function main(): Promise<void> {
 
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.maxBytes = ${savedSettings.maxBytes};
-      await p.saveSettings();
+      p.lab.settings.maxBytes = ${savedSettings.maxBytes};
+      await p.lab.saveSettings();
       return true;
     `);
 
@@ -511,7 +511,7 @@ async function main(): Promise<void> {
     // --- 10. Der Hauptschalter ----------------------------------------------
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.enabled = false; await p.saveSettings(); return true;
+      p.lab.settings.enabled = false; await p.lab.saveSettings(); return true;
     `);
     const vorAus = await zeilenBei();
     await cdp.evaluate(logRuf("disabled-probe"));
@@ -522,7 +522,7 @@ async function main(): Promise<void> {
       nachAus === vorAus && statusAus === false, `${vorAus} → ${nachAus} Zeilen · recording ${String(statusAus)}`);
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.enabled = true; await p.saveSettings(); return true;
+      p.lab.settings.enabled = true; await p.lab.saveSettings(); return true;
     `);
 
     // --- 11. Bearer-Maskierung, die einzige real wirksame Schluessel-Regel ---
@@ -559,9 +559,9 @@ async function main(): Promise<void> {
     // --- 11c. Ordner-Filter: erst die Gegenprobe, dann die Abwesenheit ------
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.excludedFolders = ["Privat"];
-      p.settings.strictFolderExclusion = true;
-      await p.saveSettings(); return true;
+      p.lab.settings.excludedFolders = ["Privat"];
+      p.lab.settings.strictFolderExclusion = true;
+      await p.lab.saveSettings(); return true;
     `);
 
     // Gegenprobe zuerst: ein NICHT ausgeschlossener Pfad muss ankommen — sonst
@@ -584,7 +584,7 @@ async function main(): Promise<void> {
 
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.excludedFolders = []; await p.saveSettings(); return true;
+      p.lab.settings.excludedFolders = []; await p.lab.saveSettings(); return true;
     `);
 
     // --- 12. PII: aus per Default, record-weit konsistent wenn an -----------
@@ -601,7 +601,7 @@ async function main(): Promise<void> {
 
     await cdp.evaluate(`
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
-      p.settings.redactPiiInTrace = true; await p.saveSettings(); return true;
+      p.lab.settings.redactPiiInTrace = true; await p.lab.saveSettings(); return true;
     `);
     const piiId = await cdp.evaluate<string>(logRuf("pii-probe",
       `{ messages: [{ role: "user", content: "write to ${mail}" }], content: "sent to ${mail}" }`));
@@ -698,13 +698,13 @@ async function main(): Promise<void> {
       // und in keinem vitest — die Zeile heisst "(MB)", gespeichert werden Bytes.
       const mbGelesen = tab.getControlValue("maxBytes");
       await tab.setControlValue("maxBytes", 3);
-      const mbGespeichert = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.maxBytes;
+      const mbGespeichert = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].lab.settings.maxBytes;
 
       // Ungueltige Zahl: validate() ist nur die Anzeige im Feld — die Wache am Schreibweg
       // sitzt in setControlValue und gilt fuer jeden Aufrufer.
       await tab.setControlValue("keepDays", "keine Zahl");
       const ungueltigVerworfen =
-        app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.keepDays > 0;
+        app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].lab.settings.keepDays > 0;
 
       return { da: true, defs: defs.length, uebernommen, nativeZeilen,
                suchbegriff: ersterName, mbGelesen, mbGespeichert, ungueltigVerworfen };

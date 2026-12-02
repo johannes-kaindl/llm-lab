@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "fb47cc9"
     },
     "code-kit": {
       "ref": "0.97.0"
@@ -22,7 +22,11 @@
         "ensure-dir",
         "fnv1a",
         "jsonl",
-        "regexp-escape"
+        "regexp-escape",
+        "settings",
+        "num",
+        "error-message",
+        "is-record"
       ]
     },
     {
@@ -49,12 +53,98 @@
         "help-setting",
         "hub",
         "status-bar-item",
-        "plugin-language"
+        "plugin-language",
+        "vault-file-sink",
+        "lab-client"
       ],
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
           "../kit/"
+        ],
+        [
+          "../pure/",
+          "../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "tests/vendor/kit",
+      "source": "obsidian-kit",
+      "from": "src/testing",
+      "modules": [
+        "obsidian-mock",
+        "kit-css"
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/llm-lab",
+      "source": "obsidian-kit",
+      "from": "src/apps/llm-lab",
+      "modules": [
+        "index",
+        "strings",
+        "css"
+      ],
+      "rewrite": [
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ],
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/llm-lab/core",
+      "vendorJson": "src/vendor/kit-app/llm-lab",
+      "source": "obsidian-kit",
+      "from": "src/apps/llm-lab/core",
+      "modules": [
+        "api",
+        "dataset",
+        "dataset-store",
+        "record",
+        "redact-pii",
+        "rotation",
+        "settings",
+        "trace-reader",
+        "trace-store",
+        "types"
+      ],
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/llm-lab/obsidian",
+      "vendorJson": "src/vendor/kit-app/llm-lab",
+      "source": "obsidian-kit",
+      "from": "src/apps/llm-lab/obsidian",
+      "modules": [
+        "app",
+        "lab-view",
+        "rate-details-modal",
+        "rate-panel",
+        "settings-tab"
+      ],
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
         ]
       ]
     }

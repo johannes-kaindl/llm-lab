@@ -29,7 +29,7 @@
  */
 import { Cdp, beimAbbruch, installiereAbbruch, pollUntil } from "../../tools/obsidian-cdp/cdp.js";
 // Die Version kommt aus der Quelle, nicht als eigene Zahl (Befund I5 in gui-smoke.ts).
-import { LLM_LAB_API_VERSION } from "../src/plugin_api.js";
+import { LLM_LAB_API_VERSION } from "../src/vendor/kit-app/llm-lab/core/api.js";
 
 const DIR = ".obsidian/plugins/llm-lab/traces";
 const ok: string[] = []; const bad: string[] = [];
@@ -53,16 +53,16 @@ console.log("\nEnde-zu-Ende: vault-rag → Plugin-Grenze → llm-lab\n");
 // der Normalweg unten (`zustand.schliesse()`) und Ctrl-C ueber das Abbruch-Modul. Idempotent, wartet nicht.
 // Angemeldet VOR der ersten Mutation; die Vorwerte der Filter-Einstellungen werden hier gelesen.
 const vorwerte = await cdp.evaluate<{ excludedFolders: unknown; strictFolderExclusion: unknown }>(`
-  const s = app.plugins.plugins["llm-lab"].settings;
+  const s = app.plugins.plugins["llm-lab"].lab.settings;
   return JSON.parse(JSON.stringify({ excludedFolders: s.excludedFolders ?? [], strictFolderExclusion: s.strictFolderExclusion ?? false }));
 `);
 const zustand = beimAbbruch(async () => {
   await cdp.evaluate(`
     const p = app.plugins.plugins["llm-lab"];
     if (p) {
-      p.settings.excludedFolders = ${JSON.stringify(vorwerte.excludedFolders)};
-      p.settings.strictFolderExclusion = ${JSON.stringify(vorwerte.strictFolderExclusion)};
-      await p.saveData(p.settings);
+      p.lab.settings.excludedFolders = ${JSON.stringify(vorwerte.excludedFolders)};
+      p.lab.settings.strictFolderExclusion = ${JSON.stringify(vorwerte.strictFolderExclusion)};
+      await p.saveData(p.lab.settings);
       const api = p.api;
       if (api && api.__e2eOrig) { api.log = api.__e2eOrig; delete api.__e2eOrig; }
       if (api) delete api.__wrapped;
@@ -158,9 +158,9 @@ record("…obwohl vault-rag sie ueber die Grenze mitgeschickt hat (sonst waere d
 const ordner = cp.length && cp[0]!.includes("/") ? cp[0]!.split("/")[0]! : "Notes";
 await cdp.evaluate(`
   const p = app.plugins.plugins["llm-lab"];
-  p.settings.excludedFolders = [${JSON.stringify(ordner)}];
-  p.settings.strictFolderExclusion = true;
-  await p.saveData(p.settings); return p.settings.excludedFolders;
+  p.lab.settings.excludedFolders = [${JSON.stringify(ordner)}];
+  p.lab.settings.strictFolderExclusion = true;
+  await p.saveData(p.lab.settings); return p.lab.settings.excludedFolders;
 `);
 console.log(`\n  Gegenprobe: Ordner "${ordner}" ausgeschlossen (strict)\n`);
 
@@ -179,7 +179,7 @@ record("…und das liegt am Filter, nicht daran, dass log() ungerufen blieb",
 // Gegenprobe ist deshalb, `npm run smoke:e2e` zweimal hintereinander zu fahren.
 const clean = await cdp.evaluate<string>(`
   const p = app.plugins.plugins["llm-lab"];
-  p.settings.excludedFolders = []; await p.saveData(p.settings);
+  p.lab.settings.excludedFolders = []; await p.saveData(p.lab.settings);
   const api = p.api;
   if (api.__e2eOrig) { api.log = api.__e2eOrig; delete api.__e2eOrig; }
   delete api.__wrapped;

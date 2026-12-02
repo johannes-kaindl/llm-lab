@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The whole implementation moved into obsidian-kit (`src/apps/llm-lab`); this repository now vendors it. The recorded data, settings, commands and the plugin API (version 4) are unchanged.
+
 ## [0.11.0] — 2026-12-02
 
 ### Changed

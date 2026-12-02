@@ -1,11 +1,12 @@
 ---
 paths:
-  - "src/obsidian/settings_tab.ts"
-  - "tests/obsidian/settings_tab.test.ts"
+  - "src/vendor/kit-app/llm-lab/obsidian/settings-tab.ts"
   - "scripts/gui-smoke.ts"
 ---
 
 # Settings-Tab — deklarativ
+
+> Der Code liegt in `obsidian-kit` (`src/apps/llm-lab/`, Tests `tests/apps/llm-lab/`) und ist hier nur vendort (`src/vendor/`): nie hier ändern, sondern im Kit, dann Tag, Pin und `sh tools/sync-kit.sh`. Pfade unten, die `src/core/…` oder `src/obsidian/…` nennen, meinen die Datei gleichen Namens im Kit (kebab-case).
 
 Gotchas zum Einstellungs-Tab (`getSettingDefinitions()`, Floor 1.15.1, kein `display()`).
 

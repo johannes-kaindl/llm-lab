@@ -1,17 +1,15 @@
 ---
 paths:
-  - "src/core/redact_pii.ts"
-  - "src/core/trace_store.ts"
-  - "src/core/record.ts"
-  - "tests/core/redact_pii.test.ts"
-  - "tests/core/redact_secrets.test.ts"
-  - "tests/core/trace_store.test.ts"
-  - "tests/core/record.test.ts"
+  - "src/vendor/kit-app/llm-lab/core/redact-pii.ts"
+  - "src/vendor/kit-app/llm-lab/core/trace-store.ts"
+  - "src/vendor/kit-app/llm-lab/core/record.ts"
 ---
 
 # Redaktion — Schlüssel zuerst, dann PII
 
-Regeln zur Maskierung vor dem Schreiben. Die Schlüssel-Maskierung kommt aus code-kit `redact` (`src/vendor/kit/redact.ts`: `redactKeysInValue` wirft fail-closed, `createPiiRedactor` maskiert PII mit record-weiten Platzhaltern); `redact_pii.ts` ist der dünne Mantel um den Kit-Redaktor.
+> Der Code liegt in `obsidian-kit` (`src/apps/llm-lab/`, Tests `tests/apps/llm-lab/`) und ist hier nur vendort (`src/vendor/`): nie hier ändern, sondern im Kit, dann Tag, Pin und `sh tools/sync-kit.sh`. Pfade unten, die `src/core/…` oder `src/obsidian/…` nennen, meinen die Datei gleichen Namens im Kit (kebab-case).
+
+Regeln zur Maskierung vor dem Schreiben. Die Schlüssel-Maskierung kommt aus code-kit `redact` (`src/vendor/kit/redact.ts`: `redactKeysInValue` wirft fail-closed, `createPiiRedactor` maskiert PII mit record-weiten Platzhaltern); `redact-pii.ts` ist der dünne Mantel um den Kit-Redaktor.
 
 ## Zwei Läufe, eine feste Reihenfolge
 
@@ -25,8 +23,8 @@ Zwei Maskierungsläufe, **niemals in der anderen Reihenfolge**:
 
 **Was die erste Abnahme gegen einen echten Konsumenten über das Feldset ergeben hat — und wie es aufgelöst wurde.** `systemPromptHash` trennte auf vault-rags Chat-Pfad **keine Prompt-Fassungen, sondern Aufrufe**: der Retrieval-Kontext steckt dort in der System-Nachricht, also änderte sich der Hash mit jeder Frage (gemessen 2026-08-23). Beim Entwurf der Korrektur zeigte die Nachmessung über alle vier Trace-Pfade, dass es kein Chat-Sonderfall war — `reformat:freetext` trägt die Nutzer-Anweisung im System-Prompt und hatte denselben Defekt, während `reformat:to-list` und `smart-apply` stabil waren. **Ein Feld, dessen Bedeutung vom aufrufenden Pfad abhängt, war das Problem — nicht ein kaputter Hash.** Seit `apiVersion` 3 meldet der Konsument den stabilen Anteil selbst (`promptTemplate`), und ohne Meldung entsteht gar kein Hash. Messwerte in `docs/SMOKE.md` § Konsumenten-Abnahme.
 
-`TraceStore.writeNow` (`src/core/trace_store.ts`) ist die einzige Stelle, an der beide Läufe zusammengeführt werden — genau in dieser Reihenfolge, mit einem Kommentar-Block, der sie begründet, damit ein künftiger Refactor sie nicht aus Versehen vertauscht.
+`TraceStore.writeNow` (`trace-store.ts`) ist die einzige Stelle, an der beide Läufe zusammengeführt werden — genau in dieser Reihenfolge, mit einem Kommentar-Block, der sie begründet, damit ein künftiger Refactor sie nicht aus Versehen vertauscht.
 
-**Die PII-Redaktion ist record-weit konsistent, nicht feldweise.** Der Platzhalter-Zähler (`Map<string, string>` je Muster-Label) wird EINMAL pro Record aufgebaut und über `messages[]`, `response.content`, `response.reasoning` und `error` hinweg geteilt — dieselbe Adresse bekommt in Prompt UND Antwort denselben Platzhalter. Eine feldweise Zählung würde bei jedem Feld neu bei `_1` anfangen; ein aus solchen Daten trainiertes Modell lernt daraus, aus einem Platzhalter beliebige neue Daten zu erfinden, statt die Aufgabenstruktur zu lernen. Das ist die eigentliche Referenzleistung dieses Moduls (`src/core/redact_pii.ts`) — s. `REGISTRY.md` im Dach.
+**Die PII-Redaktion ist record-weit konsistent, nicht feldweise.** Der Platzhalter-Zähler (`Map<string, string>` je Muster-Label) wird EINMAL pro Record aufgebaut und über `messages[]`, `response.content`, `response.reasoning` und `error` hinweg geteilt — dieselbe Adresse bekommt in Prompt UND Antwort denselben Platzhalter. Eine feldweise Zählung würde bei jedem Feld neu bei `_1` anfangen; ein aus solchen Daten trainiertes Modell lernt daraus, aus einem Platzhalter beliebige neue Daten zu erfinden, statt die Aufgabenstruktur zu lernen. Das ist die eigentliche Referenzleistung dieses Moduls (`redact-pii.ts`) — s. `REGISTRY.md` im Dach.
 
 - **`redactKeysInValue` (Kit `redact`)/`redactPii` arbeiten über die Serialisierung** (`JSON.stringify`/`JSON.parse` bzw. Feld-für-Feld-Rekonstruktion), nicht über eine Liste zu pflegender Felder — eine Feldliste wäre genau die Buchhaltung, die beim nächsten neuen `TraceRecord`-Feld still veraltet. `redactKeysInValue` (Kit `redact`) wirft dementsprechend auf nicht-serialisierbarem Input; das ist beabsichtigt und fail-closed (`TraceStore.writeNow` fängt den Fehler, sodass nie ein Geheimnis ungeschwärzt geschrieben wird).

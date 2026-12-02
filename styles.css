@@ -1,12 +1,7 @@
-/* LLM Lab — Styles.
-   Bis Slice A war diese Datei absichtlich leer (nur native Setting-Zeilen und ein
-   Statusleisten-Icon). Mit der Bewertungs-Ansicht bekommt das Plugin eigenes UI.
+/* LLM Lab — Styles. Erzeugte Kopie aus obsidian-kit: HUB_CSS (src/obsidian/hub.ts), CHAT_HOST_CSS (src/obsidian/chat-host.ts) und LLM_LAB_CSS (src/apps/llm-lab/css.ts), vendort unter src/vendor/.
+   Nicht von Hand ändern: Änderungen gehören ins Kit; tests/main.test.ts vergleicht. Nur Theme-Variablen (UI-STANDARD §3). */
 
-   HUB_CSS ist eine Kopie aus obsidian-kit@0.116.0 (src/obsidian/hub.ts) — das Kit
-   injiziert kein CSS, Consumer uebernehmen die Regeln in ihre eigene styles.css.
-   Nur Theme-Variablen, keine festen Farben (UI-STANDARD §3). */
-
-/* ── Kit: Hub-Tab-Leiste (Kopie aus HUB_CSS@0.116.0) ───────────────────────── */
+/* Hub-Tab-Leiste (Kit: HUB_CSS). */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
    zusammen — jede einzeln ist wirkungslos, s. Modulkopf von src/obsidian/hub.ts. */
 .okit-hub-root { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
@@ -85,8 +80,7 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-hub-content { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
 .okit-hub-panel { height: 100%; overflow: auto; }
 .okit-hub-panel.is-hidden { display: none; }
-
-/* ── Kit: Host-Abstand am Telefon (Kopie aus CHAT_HOST_CSS@0.116.0) ─────── */
+/* Platz unter der schwebenden Navigationsleiste am Telefon (Kit: CHAT_HOST_CSS). */
 /* Host-Abstand im Hauptbereich auf dem Handy (0.76.0, Befund der Realprobe am iPhone: 215 px leere Fläche zwischen Senden und Tastatur). Die schwebende Navigationsleiste liegt über dem unteren Rand und braucht Platz
    (--navbar-height plus die echte Safe-Area); bei offener Tastatur verkleinert Obsidian den App-Container selbst und die Leiste ist weg, dann braucht der Host nichts. Zwei Fallen: Obsidian setzt bei offener Tastatur
    die Variable --safe-area-inset-bottom auf die Tastaturhöhe (328 px, darum env() statt der Variable: es bleibt der echte Wert), und es gibt keine Tastaturklasse, nur --keyboard-height (0px, offen die Tastaturhöhe):
@@ -98,7 +92,6 @@ button.okit-hub-more.is-hidden { display: none; }
    war 52 statt 62 px, die Fußzeile lag 10 px unter der Leiste (Pilot model-bar-hinweis, 390 x 760 und 390 x 560). Darum max(env(), --size-4-3): am iPhone mit Home-Leiste (34 px) bleibt die Reserve 86 px wie in der
    Realprobe, ohne Home-Leiste 64 px. Die Emulation setzt nur die Variable auf 34 px (body.emulate-mobile), env() bleibt dort 0: ein Pilot stellt die Variable auf env() zurück, sonst misst er ein Gerät, das es nicht gibt. */
 .is-mobile.is-floating-nav .mod-root .view-content.okit-chat-host { box-sizing: border-box; padding-bottom: max(0px, calc(var(--navbar-height) + max(env(safe-area-inset-bottom), var(--size-4-3)) - 10 * var(--keyboard-height, 0px))); }
-
 /* ── Bewerten-Panel ───────────────────────────────────────────────────────── */
 .llm-lab-rate { display: flex; flex-direction: column; gap: var(--size-4-2); height: 100%; }
 

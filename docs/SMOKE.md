@@ -2,7 +2,7 @@
 
 `npm run smoke:gui` fährt die Abnahme-Prüfpunkte per CDP gegen ein **laufendes** Obsidian (CORE-TEST-02 b). Der Treiber liegt in `scripts/gui-smoke.ts`, die CDP-Brücke kommt zentral aus dem Dach (`../tools/obsidian-cdp/`) und wird importiert, nicht vendored.
 
-**Warum dieses Repo ihn braucht:** Slice 1 hat 56 grüne Unit-Tests, aber `src/obsidian/vault_sink.ts` ist die dünne Naht zu Obsidians `DataAdapter` und gegen einen Mock nicht prüfbar. Die größenbasierte Rotation hängt daran, dass `adapter.stat()` für eine Datei unter `.obsidian/` ein `size` liefert; tut sie das nicht, fällt der Code auf `0` zurück, die Summe ist immer 0, die Grenze greift nie — und **nichts geht kaputt, es wächst nur still**.
+**Warum dieses Repo ihn braucht:** Slice 1 hat 56 grüne Unit-Tests, aber `vault-file-sink.ts` (seit Welle 41 im Kit, vendort unter `src/vendor/kit-obsidian/`) ist die dünne Naht zu Obsidians `DataAdapter` und gegen einen Mock nicht prüfbar. Die größenbasierte Rotation hängt daran, dass `adapter.stat()` für eine Datei unter `.obsidian/` ein `size` liefert; tut sie das nicht, fällt der Code auf `0` zurück, die Summe ist immer 0, die Grenze greift nie — und **nichts geht kaputt, es wächst nur still**.
 
 Der Treiber spielt dabei den **Konsumenten selbst** (`api.log(...)` aus dem Renderer), statt ein Nachbarplugin und einen LLM-Endpunkt vorauszusetzen. Was hier rot ist, ist im Lab kaputt und nicht in der Verdrahtung eines Konsumenten.
 

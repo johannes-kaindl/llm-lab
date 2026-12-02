@@ -1,13 +1,15 @@
 ---
 paths:
-  - "src/plugin_api.ts"
-  - "src/core/settings.ts"
-  - "tests/plugin_api.test.ts"
-  - "tests/core/settings.test.ts"
+  - "src/vendor/kit-app/llm-lab/core/api.ts"
+  - "src/vendor/kit-app/llm-lab/core/settings.ts"
+  - "src/vendor/kit-obsidian/lab-client.ts"
   - "src/main.ts"
+  - "tests/main.test.ts"
 ---
 
 # Plugin-Vertrag und Ausschluss — log(), shouldLog, Schlüssel, Ordner
+
+> Der Code liegt in `obsidian-kit` (`src/apps/llm-lab/`, Tests `tests/apps/llm-lab/`) und ist hier nur vendort (`src/vendor/`): nie hier ändern, sondern im Kit, dann Tag, Pin und `sh tools/sync-kit.sh`. Pfade unten, die `src/core/…` oder `src/obsidian/…` nennen, meinen die Datei gleichen Namens im Kit (kebab-case).
 
 Gotchas zu `log()`, `shouldLog` und den beiden Zusagen mit benannter Bedingung (Schlüssel-Maskierung über `LabLogInput.secrets`, Ordner-Ausschluss über `LabLogInput.contextPaths`).
 
