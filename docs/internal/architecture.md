@@ -17,9 +17,9 @@ Der **Trace** ist die flüchtige Rohschicht: append-only, eine Zeile je Aufruf, 
 ```
 core/
   types.ts          TraceRecord — das Feldset, das auf die Platte geschrieben wird.
-  record.ts         TraceInput → TraceRecord: hashPrompt (FNV-1a, kein Krypto-Anspruch — nur
-                    unterscheidbar, nicht geheim; laeuft seit `apiVersion` 3 ueber
-                    `promptTemplate`, nicht mehr ueber die System-Nachricht) · hostOf
+  record.ts         TraceInput → TraceRecord: promptTemplateHash (Kit `fnv1a32Hex`, kein
+                    Krypto-Anspruch — nur unterscheidbar, nicht geheim; laeuft seit `apiVersion` 3
+                    ueber `promptTemplate`, nicht mehr ueber die System-Nachricht) · hostOf
                     (Host+Port aus einer URL, faellt auf "unbekannt" zurueck statt zu
                     werfen) · buildTraceRecord.
   redact_pii.ts     redactPii — dünner Mantel um den Kit-Redaktor: Muster-Maskierung mit record-weiten
@@ -44,7 +44,8 @@ core/
   dataset.ts        RateInput/Verdict/DatasetEntry — was der Mensch beim Bewerten beisteuert
                     (Urteil, Tags, Notiz, Korrektur als SFT-Material) und die Zeilenform von
                     dataset.jsonl; buildDatasetEntry() baut aus TraceRecord + RateInput einen
-                    redigierten Eintrag. parseJsonl() (geteilt mit trace_reader.ts) lebt hier.
+                    redigierten Eintrag. Gelesen und geschrieben wird JSONL ueber Kit `jsonl`
+                    (`parseJsonl` mit `accept` fuer die Zeilenform, `appendJsonl`).
   dataset_store.ts  DatasetStore — die bleibende Schicht (dataset.jsonl, NEBEN traces/, damit
                     `planRotation` sie strukturell nicht wegraeumen kann). add() haengt
                     an (kein try/catch — ein Schreibfehler wirft bewusst durch, s. Befund I4),
@@ -57,9 +58,8 @@ core/
                     als harte Obergrenze fuer die DOM-Liste). `TraceReader.dayOf()` liefert den
                     Dateinamen-Tag, den `removeRecord` braucht.
 obsidian/
-  settings_tab.ts   LabSettingTab — ZWEIGLEISIG (seit 0.2.0): getSettingDefinitions() ist die
-                    eine Struktur, get/setControlValue der Host, display() zeichnet dieselbe
-                    Liste mit dem Kit-Walker nach (Obsidian < 1.13). Enthält die drei
+  settings_tab.ts   LabSettingTab — deklarativ: getSettingDefinitions() ist die Struktur,
+                    get/setControlValue der Host; kein display() (Floor 1.15.1). Enthält die drei
                     inhaltlich verbindlichen Zeilen (Ablageort im Klartext, Grenzen der
                     Maskierung, Grenze des Ordner-Filters) — alle drei als `render`-Hatch,
                     s. `.claude/rules/settings-tab.md`.
@@ -69,7 +69,8 @@ obsidian/
                     Hauptbereich, nicht der Seitenleiste (UI-STANDARD-Design, von Johannes
                     bestaetigt: bewerten heisst System-Prompt und Antwort vergleichen, eine
                     300px-Sidebar macht daraus eine Lese-Roehre). Duenne ItemView-Huelle um
-                    `buildHubInto` (Kit-Hub-Muster) mit den Panels als LabTabId ("rate" ·
+                    `buildHubInto` (Kit-Hub-Muster; Reserve unter der mobilen Navigationsleiste
+                    über Kit `markChatHost`) mit den Panels als LabTabId ("rate" ·
                     "stats" · "export" — nur "rate" ist gebaut).
   panels/
     rate_panel.ts       RatePanel — das Bewerten-Panel (HubPanel<"rate">). Filter-Leiste
@@ -91,6 +92,4 @@ main.ts             Plugin-Entry: Sprache setzen, Settings laden, TraceStore/API
                     + View + vier Commands fuer die Bewertungs-Ansicht verdrahten.
 vendor/kit/ und vendor/kit-obsidian/  Verbatim-Snapshots über `tools/kit-sync.json` (Pins und Modulliste dort und in
                             `VENDOR.json`). Nie von Hand editieren, `sh tools/sync-kit.sh --check` misst Drift.
-                            Der `folder`-Zweig des Walkers ist drin (`folder-suggest` wird mitvendort, der
-                            obsidian-Mock trägt `AbstractInputSuggest`).
 ```

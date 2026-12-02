@@ -64,19 +64,17 @@ Die vier neuen Punkte (16b–16e, Slice-2-Vertragserweiterung) sitzen bewusst di
 
 ### Die fünf Punkte zur deklarativen Settings-API (22–26)
 
-Dazugekommen mit der Migration auf `getSettingDefinitions()` (0.2.0). Sie messen den Pfad, den **keine** vitest-Suite erreicht — und den es im Alltag doppelt gibt:
+Dazugekommen mit der Migration auf `getSettingDefinitions()` (0.2.0). Sie messen den Pfad, den **keine** vitest-Suite erreicht. Seit dem Floor 1.15.1 (2026-12-02) gibt es nur noch den nativen Pfad, der `display()`-Fallback ist entfallen:
 
 | # | Prüft | Warum er nicht weggelassen werden kann |
 |---|---|---|
 | 22 | `getSettingDefinitions()` liefert Zeilen **und der Host hat sie übernommen** (`tab.settingItems`) | Was das Plugin anbietet und was der Host indiziert, sind zwei Messungen. Nur die zweite entscheidet über die Einstellungs-Suche. |
-| 23 | Nativer Pfad und `display()`-Fallback zeichnen **dieselbe** Zeilenzahl | Eine Zeile ohne Regler überspringt der native 1.13-Renderer stillschweigend, während der Walker sie zeichnet. Unter 1.13 fällt das nie auf. |
+| 23 | **Jede Definition hat eine sichtbare Zeile** im Tab | Eine Zeile ohne Regler und ohne `render` überspringt der native Renderer stillschweigend. |
 | 24 | MB↔Byte-Übersetzung läuft in beide Richtungen rund | Die Zeile heißt „(MB)", gespeichert werden Bytes. Die Übersetzung lebt nur im Host, in keinem Unit-Test. |
-| 25 | Eine ungültige Zahl wird **auch ohne `validate()`** verworfen | `validate` wertet nur der native Renderer aus; der Kit-Walker kennt es nicht. Ohne eigene Wache schriebe der Fallback-Pfad `NaN`. |
+| 25 | Eine ungültige Zahl wird in `setControlValue` verworfen | `validate` ist nur die Anzeige im Feld; ohne die Wache am Schreibweg stünde `NaN` in den Einstellungen. |
 | 26 | Einstellungen sind über Obsidians Einstellungs-Suche auffindbar | Das ist der reale Nutzen der Migration — genau das, was die Store-Warnung `prefer-setting-definitions` bemängelt. |
 
 Zwei Fallen, beide am 2026-08-23 gegen 1.13.7 gemessen und beide sahen zuerst wie ein Plugin-Defekt aus: das Suchfeld reagiert **nicht** auf `feld.value = x` (es braucht den nativen Prototyp-Setter), und die Treffer stehen in `.setting-search-result-tab`, nicht in einem `.setting-item`-Container. Ein geratener Selektor zählt dort immer 0 — und meldet damit „nicht auffindbar" für ein Plugin, das auffindbar ist.
-
-⚠️ **Punkt 23 taugt nicht als Vorher/Nachher-Beleg**, und das ist seine Bauart, kein Mangel: vor der Migration existiert kein nativer Pfad, er vergleicht dort zweimal dasselbe `display()` und ist zwangsläufig grün. Er bewacht den neuen Zustand gegen künftige Drift zwischen den Pfaden; die Vorher/Nachher-Aussage tragen 22, 24, 25 und 26.
 
 ### Was der Smoke NICHT abdeckt
 

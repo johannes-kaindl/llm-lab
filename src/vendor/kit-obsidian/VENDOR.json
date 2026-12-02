@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.111.0",
-  "sha": "3ba6442",
-  "vendored": "confirm.ts, folder-suggest.ts, help-setting.ts, hub.ts, settings_walker.ts, status-bar-item.ts, setting-body-host.ts",
+  "version": "0.116.0",
+  "sha": "bca2434",
+  "vendored": "chat-host.ts, confirm.ts, help-setting.ts, hub.ts, status-bar-item.ts, plugin-language.ts",
   "license": "AGPL-3.0-or-later"
 }

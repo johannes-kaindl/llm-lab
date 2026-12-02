@@ -1,10 +1,6 @@
 import { App, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../vendor/kit/i18n";
-import {
-  renderSettingDefinitions,
-  type SettingControlHost,
-} from "../vendor/kit-obsidian/settings_walker";
-import { githubHelpUrls, helpSettingDefinition } from "../vendor/kit-obsidian/help-setting";
+import { helpSettingDefinitionFor } from "../vendor/kit-obsidian/help-setting";
 import { statusBarEnabled, statusBarSettingDefinition } from "../vendor/kit-obsidian/status-bar-item";
 import type { LabSettings } from "../core/settings";
 import type LlmLabPlugin from "../main";
@@ -28,17 +24,11 @@ function isPositiveNumber(value: unknown): boolean {
 }
 
 /**
- * Zweigleisiger Settings-Tab (REGISTRY „Zweigleisige deklarative Settings").
- *
- * `getSettingDefinitions()` IST die Struktur — Obsidian >= 1.13 rendert daraus selbst
- * und nimmt die Zeilen in seine Einstellungs-Suche auf. Darunter ruft der Host
- * `display()`, das DIESELBE Definitionsliste mit der klassischen Setting-API
- * nachzeichnet (Kit-Walker). Es gibt bewusst keinen zweiten Definitionsbaum: was hier
- * nicht in `getSettingDefinitions()` steht, existiert in keinem der beiden Pfade.
- *
- * `minAppVersion` muss dafuer NICHT steigen — der Fallback bedient 1.8.7 weiter.
+ * Deklarativer Settings-Tab: `getSettingDefinitions()` IST die Struktur — Obsidian rendert daraus
+ * selbst und nimmt die Zeilen in seine Einstellungs-Suche auf. Ein `display()` gibt es nicht
+ * (Floor 1.15.1: der Host ruft es bei nichtleerer Liste nie).
  */
-export class LabSettingTab extends PluginSettingTab implements SettingControlHost {
+export class LabSettingTab extends PluginSettingTab {
   constructor(
     app: App,
     private readonly plugin: LlmLabPlugin,
@@ -77,9 +67,8 @@ export class LabSettingTab extends PluginSettingTab implements SettingControlHos
       case "enabled":
         s.enabled = Boolean(value);
         break;
-      // Die Zahl-Pruefung steht HIER und nicht nur in `validate`: `validate` wertet
-      // allein der native 1.13-Renderer aus, der Fallback-Walker kennt es nicht.
-      // Ohne diese Wache schriebe der Fallback-Pfad `NaN` in die Einstellungen.
+      // Die Zahl-Pruefung steht HIER und nicht nur in `validate`: `validate` ist die Anzeige im
+      // Feld, die Wache am Schreibweg verhindert `NaN` in den Einstellungen fuer jeden Aufrufer.
       case "keepDays":
         if (!isPositiveNumber(value)) return;
         s.keepDays = Number(value);
@@ -115,15 +104,7 @@ export class LabSettingTab extends PluginSettingTab implements SettingControlHos
 
     return [
       // UI-STANDARD §8 „Hilfe-Zeile": als erstes Element, vor jeder Überschrift.
-      helpSettingDefinition({
-        ...githubHelpUrls("llm-lab"),
-        texts: {
-          name: t("help.name"),
-          desc: t("help.desc"),
-          openDocs: t("help.openDocs"),
-          reportIssue: t("help.reportIssue"),
-        },
-      }),
+      helpSettingDefinitionFor({ repo: "llm-lab", lang: getLang() }),
       {
         name: t("settings.enabled.name"),
         desc: t("settings.enabled.desc"),
@@ -174,12 +155,10 @@ export class LabSettingTab extends PluginSettingTab implements SettingControlHos
         desc: t("settings.customPii.desc"),
         control: { type: "textarea", key: "customPiiTerms" },
       },
-      // Die beiden folgenden Zeilen tragen KEINEN Regler und sind trotzdem als
-      // `render`-Hatch gebaut, nicht als reine name/desc-Definition: eine Zeile ohne
-      // Control ueberspringt der native 1.13-Renderer stillschweigend, waehrend der
-      // Fallback-Walker sie zeichnet — die beiden Pfade zeigten dann Verschiedenes.
-      // Eine Zeile ohne Regler braucht im deklarativen Modell trotzdem einen Renderer.
-      // (Belegt an yijing-oracle 2026-08-16, REGISTRY „eine-Wahrheit-Walker".)
+      // Die folgenden Zeilen tragen KEINEN Regler und sind trotzdem als `render`-Hatch
+      // gebaut, nicht als reine name/desc-Definition: eine Zeile ohne Control
+      // ueberspringt der native Renderer stillschweigend. (Belegt an yijing-oracle
+      // 2026-08-16.)
       //
       // Inhaltlich verbindlich: sagt, WO die Daten liegen (im Vault, Sync/Backup ist
       // Sache der eigenen Konfiguration) — kein Nebensatz, eine eigene Zeile.
@@ -199,7 +178,7 @@ export class LabSettingTab extends PluginSettingTab implements SettingControlHos
       // Beschreibung untergemischt.
       // Die Zeile trug bis 2026-08-23 gar keine Ueberschrift (ein blosses <p>). Das
       // deklarative Modell verlangt einen `name` — was hier ein Gewinn ist: mit
-      // Ueberschrift ist der Hinweis ab 1.13 auch ueber die Einstellungs-Suche zu finden.
+      // Ueberschrift ist der Hinweis auch ueber die Einstellungs-Suche zu finden.
       {
         name: t("settings.redactionLimits.name"),
         render: (setting) => {
@@ -217,11 +196,5 @@ export class LabSettingTab extends PluginSettingTab implements SettingControlHos
         },
       },
     ];
-  }
-
-  display(): void {
-    const { containerEl } = this;
-    containerEl.empty();
-    renderSettingDefinitions(containerEl, this.getSettingDefinitions(), this, this.app);
   }
 }

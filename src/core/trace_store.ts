@@ -1,5 +1,6 @@
 import type { TraceRecord } from "./types";
 import { redactKeysInValue } from "../vendor/kit/redact";
+import { appendJsonl, parseJsonl } from "../vendor/kit/jsonl";
 import { redactPii } from "./redact_pii";
 import { planRotation, type RotationLimits, type TraceFile } from "./rotation";
 
@@ -107,7 +108,7 @@ export class TraceStore {
       try {
         const afterSecrets = redactKeysInValue(record, opts?.secrets ?? []);
         const safe = opts?.redactPii ? redactPii(afterSecrets, opts.piiTerms ?? []) : afterSecrets;
-        await this.sink.append(`${this.dir()}/${this.today()}.jsonl`, JSON.stringify(safe) + "\n");
+        await appendJsonl(this.sink, `${this.dir()}/${this.today()}.jsonl`, [safe]);
         this.meldeGeschrieben();
         await this.rotateNow();
       } catch (e) {
@@ -160,23 +161,18 @@ export class TraceStore {
           const pfad = `${this.dir()}/${kandidat}.jsonl`;
           const roh = await this.sink.read(pfad);
           if (roh === "") continue;
-          let gefunden = false;
-          const behalten = roh
-            .split("\n")
-            .filter((zeile) => {
-              if (zeile.trim() === "") return false;
-              try {
-                const treffer = (JSON.parse(zeile) as { id?: string }).id === id;
-                if (treffer) gefunden = true;
-                return !treffer;
-              } catch {
-                // Unparsbare Zeile stehen lassen: sie ist nicht der gesuchte Record,
-                // und stilles Wegwerfen waere genau der Datenverlust, den diese Kette
-                // verhindern soll.
-                return true;
-              }
-            });
-          if (!gefunden) continue;
+          const treffer = new Set<number>();
+          parseJsonl(roh, {
+            accept: (v, zeile) => {
+              if ((v as { id?: unknown } | null)?.id === id) treffer.add(zeile);
+              return v;
+            },
+          });
+          if (treffer.size === 0) continue;
+          // Gefiltert werden die ROHEN Zeilen: eine unlesbare bleibt stehen — sie ist nicht der
+          // gesuchte Record, und stilles Wegwerfen waere genau der Datenverlust, den diese Kette
+          // verhindern soll.
+          const behalten = roh.split("\n").filter((zeile, i) => !treffer.has(i + 1) && zeile.trim() !== "");
           await this.sink.write(pfad, behalten.length > 0 ? behalten.join("\n") + "\n" : "");
           ok = true;
           break;

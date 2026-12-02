@@ -1,6 +1,7 @@
 import { ItemView, type WorkspaceLeaf, type ViewStateResult } from "obsidian";
 import { t } from "../vendor/kit/i18n";
 import { buildHubInto, type HubController, type HubPanel } from "../vendor/kit-obsidian/hub";
+import { markChatHost } from "../vendor/kit-obsidian/chat-host";
 
 export const VIEW_TYPE_LAB = "llm-lab-view";
 
@@ -8,6 +9,7 @@ export type LabTabId = "rate" | "stats" | "export";
 
 export class LabView extends ItemView {
   private ctrl: HubController<LabTabId> | null = null;
+  private releaseHost: (() => void) | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -28,12 +30,17 @@ export class LabView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
+    // Reserve unter der schwebenden Navigationsleiste am Telefon (Regel: CHAT_HOST_CSS in
+    // styles.css): ohne sie liegen Aktionsleiste und Fusszeile darunter.
+    this.releaseHost = markChatHost(this.contentEl);
     this.ctrl = buildHubInto(this.contentEl, this.panels, this.navState);
   }
 
   async onClose(): Promise<void> {
     this.ctrl?.destroy();
     this.ctrl = null;
+    this.releaseHost?.();
+    this.releaseHost = null;
     this.contentEl.empty();
   }
 

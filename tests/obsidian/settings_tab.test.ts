@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { LabSettingTab } from "../../src/obsidian/settings_tab";
-import { setLang, t } from "../../src/vendor/kit/i18n";
+import { setLang } from "../../src/vendor/kit/i18n";
 import { Setting, type ToggleComponent } from "../__mocks__/obsidian";
 // Side-Effect-Import: registriert die echten EN/DE-Strings bei t().
 import "../../src/core/i18n/strings";
@@ -61,7 +61,9 @@ describe("LabSettingTab: Hilfe-Zeile", () => {
     setLang("de");
     const first = tabDefinitions()[0]!;
     expect(first.name).toBe("Hilfe");
-    expect(t("help.openDocs")).toBe("Dokumentation öffnen");
+    const { chain, seen } = fakeSetting();
+    first.render?.(chain);
+    expect(seen.buttonText).toBe("Dokumentation öffnen");
     setLang("en");
   });
 });

@@ -6,9 +6,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **LLM Lab now requires Obsidian 1.15.1 or newer** (was 1.8.7). The settings tab is built from Obsidian's declarative settings only; the fallback rendering for older versions is gone.
 - The two rating commands read **Rate current recording as good** and **… as poor** (DE „Aktuelle Aufzeichnung als gut bewerten“, „… als schlecht bewerten“), without a colon in the name.
+- Reading and writing the JSON-lines files, the prompt hash, the language setup and the help row use the shared kit (obsidian-kit 0.116.0, code-kit 0.97.0). Stored prompt hashes are unchanged.
 - Trace folders are created through the kit's `ensureDir` (also deeper folders) and the directory of a path comes from the kit's `vaultDirname` (no visible change).
-- Kit pins move to obsidian-kit 0.111.0 and code-kit 0.91.1; `styles.css` takes the kit's current hub bar rules (no visible change).
+
+### Fixed
+
+- A damaged line in a trace file or in `dataset.jsonl` that is valid JSON but not a recording (for example `null`) no longer breaks the whole list; it is counted with the unreadable lines.
+- A recording on the first line of a trace file that starts with a byte order mark can be deleted.
+- On phones the action buttons and the footer of the rating view no longer sit under Obsidian's floating navigation bar.
 
 ## [0.10.1] — 2026-11-24
 

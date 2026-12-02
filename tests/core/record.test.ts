@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildTraceRecord, hashPrompt } from "../../src/core/record";
+import { buildTraceRecord } from "../../src/core/record";
 
 const input = {
   id: "t1",
@@ -77,8 +77,13 @@ describe("buildTraceRecord", () => {
   });
 });
 
-describe("hashPrompt", () => {
-  it("ist stabil ueber Aufrufe", () => {
-    expect(hashPrompt("abc")).toBe(hashPrompt("abc"));
+describe("promptTemplateHash als Datenvertrag", () => {
+  // Werte der bis 0.10.1 eigenen FNV-1a-Schleife: gespeicherte Records und Datensatz-Zeilen
+  // muessen mit neu geschriebenen vergleichbar bleiben.
+  it.each([
+    ["Du bist knapp.", "7a6b353e"],
+    ["Du bist ausführlich — mit Ümläuten 🚀.", "685488b3"],
+  ])("bleibt fuer %s bitgleich", (text, hash) => {
+    expect(buildTraceRecord({ ...input, promptTemplate: text }).promptTemplateHash).toBe(hash);
   });
 });

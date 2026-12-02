@@ -116,12 +116,9 @@ const PUNKTE = [
   "strictFolderExclusion-Zeile steht am nativen Pfad",
   "Die render-Hatch der Ordner-Filter-Grenzen steht sichtbar im nativen Pfad",
   "getSettingDefinitions() liefert Zeilen und der Host hat sie uebernommen",
-  "Nativer Pfad und display()-Fallback zeichnen dieselbe Zeilenzahl",
+  "Jede Definition hat eine sichtbare Zeile (keine wird still uebersprungen)",
   "Die MB-Anzeige uebersetzt in beide Richtungen (angezeigt MB, gespeichert Bytes)",
-  "Eine ungueltige Zahl wird auch ohne validate() verworfen (Fallback-Pfad)",
-  "excludedFolders-Zeile steht am Fallback-Pfad",
-  "strictFolderExclusion-Zeile steht am Fallback-Pfad",
-  "Die render-Hatch der Ordner-Filter-Grenzen steht sichtbar im Fallback-Pfad",
+  "Eine ungueltige Zahl wird in setControlValue verworfen",
   "Einstellungen sind ueber die Einstellungs-Suche auffindbar",
   "log() wirft auch bei fehlerhaftem Input nicht",
   "Ohne aktives Lab findet ein Konsument nichts und bricht nicht",
@@ -658,8 +655,7 @@ async function main(): Promise<void> {
         tab.grenzenSichtbar ? "Absatz sichtbar" : "Absatz fehlt oder ist unsichtbar");
       // Die drei Zeilen des Ordner-Filters (Slice 2), namentlich nachgewiesen — nicht nur
       // ueber defs.length > 0, das gruen bliebe, wuerden sie aus getSettingDefinitions()
-      // verschwinden. Nativer Pfad hier; der Fallback-Pfad folgt unten in 13b nach
-      // tab.display().
+      // verschwinden.
       record("excludedFolders-Zeile steht am nativen Pfad",
         namen.some((n) => /Never record notes from these folders|Notizen aus diesen Ordnern nie mitschreiben/.test(n)),
         `Zeilen: ${namen.join(" | ")}`);
@@ -677,9 +673,8 @@ async function main(): Promise<void> {
     // zeigt auf das andere Dokument, `app.setting.containerEl` bliebe leer.
     const deklarativ = await cdp.evaluate<{
       da: boolean; defs?: number; uebernommen?: number; nativeZeilen?: number;
-      fallbackZeilen?: number; suchbegriff?: string | null;
+      suchbegriff?: string | null;
       mbGelesen?: number; mbGespeichert?: number; ungueltigVerworfen?: boolean;
-      fallbackNamen?: string[]; fallbackFilterSichtbar?: boolean;
     }>(`
       const tab = app.setting.activeTab
         ?? (app.setting.pluginTabs || []).find(t => t.id === ${JSON.stringify(PLUGIN_ID)});
@@ -699,33 +694,20 @@ async function main(): Promise<void> {
       // selbst statt einer Einstellung (CORE-TEST-03).
       const ersterName = (defs.find(d => d.control && typeof d.name === "string" && d.name.length > 3) || {}).name || null;
 
-      // Der Fallback-Pfad (< 1.13) laeuft im Alltag NIE — ohne diesen Aufruf bliebe er
-      // ungeprueft und drifted still von der Definitionsliste weg.
-      tab.display();
-      const fallbackZeilen = tab.containerEl.querySelectorAll(".setting-item").length;
-      // Dieselben drei Ordner-Filter-Zeilen wie am nativen Pfad, jetzt gegen den
-      // display()-Fallback gelesen — namentlich, nicht nur als Zeilenzahl.
-      const fallbackNamen = [...tab.containerEl.querySelectorAll(".setting-item-name")]
-        .map(e => (e.textContent || "").trim()).filter(Boolean);
-      const fallbackFilterAbsatz = [...tab.containerEl.querySelectorAll(".setting-item-description")]
-        .find(p => /folder filter can and cannot see|Ordner-Filter sieht und was nicht|filter only applies to calls|Filter greift nur bei Aufrufen/i.test(p.textContent || ""));
-      const fallbackFilterSichtbar = fallbackFilterAbsatz ? fallbackFilterAbsatz.getClientRects().length > 0 : false;
-
       // Die MB↔Byte-Uebersetzung existiert nur im Host (getControlValue/setControlValue)
       // und in keinem vitest — die Zeile heisst "(MB)", gespeichert werden Bytes.
       const mbGelesen = tab.getControlValue("maxBytes");
       await tab.setControlValue("maxBytes", 3);
       const mbGespeichert = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.maxBytes;
 
-      // Ungueltige Zahl: der native Pfad zeigt dafuer validate(), der Fallback-Walker
-      // kennt validate NICHT — die Wache muss deshalb in setControlValue sitzen.
+      // Ungueltige Zahl: validate() ist nur die Anzeige im Feld — die Wache am Schreibweg
+      // sitzt in setControlValue und gilt fuer jeden Aufrufer.
       await tab.setControlValue("keepDays", "keine Zahl");
       const ungueltigVerworfen =
         app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.keepDays > 0;
 
-      return { da: true, defs: defs.length, uebernommen, nativeZeilen, fallbackZeilen,
-               suchbegriff: ersterName, mbGelesen, mbGespeichert, ungueltigVerworfen,
-               fallbackNamen, fallbackFilterSichtbar };
+      return { da: true, defs: defs.length, uebernommen, nativeZeilen,
+               suchbegriff: ersterName, mbGelesen, mbGespeichert, ungueltigVerworfen };
     `);
 
     if (!deklarativ.da) {
@@ -737,39 +719,18 @@ async function main(): Promise<void> {
         `${deklarativ.defs} Definitionen, ${deklarativ.uebernommen} vom Host uebernommen`);
 
       // DER Regress-Faenger: eine Zeile ohne Control ueberspringt der native Renderer
-      // stillschweigend, waehrend der Fallback-Walker sie zeichnet. Unter 1.13 faellt das
-      // nie auf, weil dort nur der Fallback laeuft.
-      //
-      // ⚠️ Dieser eine Punkt taugt NICHT als Vorher/Nachher-Beleg, und das ist keine
-      // Schwaeche, sondern seine Bauart: vor der Migration existiert kein nativer Pfad,
-      // also vergleicht er zweimal dasselbe display() und ist zwangslaeufig gruen
-      // (gemessen 2026-08-23: alter Stand „nativ 7 · Fallback 7"). Er bewacht den NEUEN
-      // Zustand gegen kuenftige Drift zwischen den beiden Pfaden — die vier Punkte um ihn
-      // herum sind die, die am Vor-Stand tatsaechlich rot werden.
-      record("Nativer Pfad und display()-Fallback zeichnen dieselbe Zeilenzahl",
-        deklarativ.nativeZeilen === deklarativ.fallbackZeilen && (deklarativ.nativeZeilen ?? 0) > 0,
-        `nativ ${deklarativ.nativeZeilen} · Fallback ${deklarativ.fallbackZeilen}`);
+      // stillschweigend — dann stehen weniger Zeilen im Tab, als die Definitionsliste hat.
+      record("Jede Definition hat eine sichtbare Zeile (keine wird still uebersprungen)",
+        deklarativ.nativeZeilen === deklarativ.defs && (deklarativ.nativeZeilen ?? 0) > 0,
+        `${deklarativ.defs} Definitionen · ${deklarativ.nativeZeilen} Zeilen`);
 
       record("Die MB-Anzeige uebersetzt in beide Richtungen (angezeigt MB, gespeichert Bytes)",
         deklarativ.mbGespeichert === 3 * 1024 * 1024 && typeof deklarativ.mbGelesen === "number",
         `gelesen ${deklarativ.mbGelesen} MB · nach setControlValue(3): ${deklarativ.mbGespeichert} Bytes`);
 
-      record("Eine ungueltige Zahl wird auch ohne validate() verworfen (Fallback-Pfad)",
+      record("Eine ungueltige Zahl wird in setControlValue verworfen",
         deklarativ.ungueltigVerworfen === true,
         deklarativ.ungueltigVerworfen ? "keepDays bleibt positiv" : "keepDays wurde zu NaN/0 ueberschrieben");
-
-      // Dieselben drei Ordner-Filter-Zeilen wie am nativen Pfad (oben, 13.), jetzt gegen den
-      // display()-Fallback-Walker gelesen — beide Pfade muessen sie zeigen, nicht nur einer.
-      const fbNamen = deklarativ.fallbackNamen ?? [];
-      record("excludedFolders-Zeile steht am Fallback-Pfad",
-        fbNamen.some((n) => /Never record notes from these folders|Notizen aus diesen Ordnern nie mitschreiben/.test(n)),
-        `Zeilen: ${fbNamen.join(" | ")}`);
-      record("strictFolderExclusion-Zeile steht am Fallback-Pfad",
-        fbNamen.some((n) => /Strict folder exclusion|Strenger Ordner-Ausschluss/.test(n)),
-        `Zeilen: ${fbNamen.join(" | ")}`);
-      record("Die render-Hatch der Ordner-Filter-Grenzen steht sichtbar im Fallback-Pfad",
-        deklarativ.fallbackFilterSichtbar === true,
-        deklarativ.fallbackFilterSichtbar ? "Absatz sichtbar" : "Absatz fehlt oder ist unsichtbar");
     }
 
     // Auffindbarkeit in der Einstellungs-Suche — der eigentliche Nutzen der Migration,

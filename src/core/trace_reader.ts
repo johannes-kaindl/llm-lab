@@ -1,6 +1,6 @@
 import type { TraceSink } from "./trace_store";
 import type { TraceRecord } from "./types";
-import { parseJsonl } from "./dataset";
+import { parseJsonl } from "../vendor/kit/jsonl";
 
 /** Feste Zahl, bewusst keine Einstellung: eine Zahl, die man erklaeren muesste, ist
  *  teurer als eine, die reicht. Bei 20 MB Trace-Grenze und ~2 KB je Record liegen bis
@@ -64,9 +64,16 @@ export class TraceReader {
     let kaputt = 0;
     for (const f of await this.sink.list(this.dir())) {
       if (!DATED.test(f.name)) continue;
-      const teil = parseJsonl<TraceRecord>(await this.sink.read(`${this.dir()}/${f.name}`));
+      const teil = parseJsonl<TraceRecord>(await this.sink.read(`${this.dir()}/${f.name}`), {
+        // Anwesenheit ist keine Gueltigkeit: eine Zeile wie `null` oder `{}` liesse sonst Filter und
+        // Sortierung der ganzen Liste scheitern. Sie zaehlt als unlesbar.
+        accept: (v) => {
+          const r = v as Partial<TraceRecord> | null;
+          return typeof r?.id === "string" && typeof r.ts === "string" ? (v as TraceRecord) : undefined;
+        },
+      });
       rows.push(...teil.rows);
-      kaputt += teil.kaputt;
+      kaputt += teil.issues.length;
     }
     return { rows, kaputt };
   }

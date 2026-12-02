@@ -1,4 +1,5 @@
 import type { ChatMessage, TraceRecord } from "./types";
+import { fnv1a32Hex } from "../vendor/kit/fnv1a";
 
 export interface TraceInput {
   id: string;
@@ -22,19 +23,6 @@ export interface TraceInput {
   error?: string;
 }
 
-/** FNV-1a, 32 bit. Kein kryptografischer Anspruch: der Hash soll zwei Prompt-Fassungen
- *  unterscheidbar machen, nicht Geheimnisse schuetzen. Ob er das TUT, haengt daran, dass
- *  der Aufrufer einen stabilen Text meldet — s. `promptTemplate`. Bewusst ohne
- *  Node-Crypto: der Store sperrt Node-Builtins im Plugin-Code. */
-export function hashPrompt(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h.toString(16).padStart(8, "0");
-}
-
 /** Host+Port aus einer URL. Faellt auf "unbekannt" zurueck statt zu werfen:
  *  ein unparsbarer Endpunkt darf keinen Aufruf mitreissen. */
 function hostOf(url: string): string {
@@ -53,7 +41,9 @@ export function buildTraceRecord(input: TraceInput): TraceRecord {
     feature: input.feature,
     model: input.model,
     endpointHost: hostOf(input.endpointUrl),
-    ...(input.promptTemplate ? { promptTemplateHash: hashPrompt(input.promptTemplate) } : {}),
+    // Datenvertrag: die Hashes stehen in vorhandenen Records und im Datensatz. Der Hash unterscheidet
+    // Prompt-Fassungen (kein Krypto-Anspruch) — das TUT er nur, wenn der Aufrufer einen stabilen Text meldet.
+    ...(input.promptTemplate ? { promptTemplateHash: fnv1a32Hex(input.promptTemplate) } : {}),
     ...(input.turnId ? { turnId: input.turnId } : {}),
     messages: input.messages,
     response: {

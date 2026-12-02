@@ -1,5 +1,6 @@
-import { Plugin, WorkspaceLeaf, getLanguage, setIcon } from "obsidian";
-import { pickLang, setLang, t } from "./vendor/kit/i18n";
+import { Plugin, WorkspaceLeaf, setIcon } from "obsidian";
+import { t } from "./vendor/kit/i18n";
+import { initPluginLanguage } from "./vendor/kit-obsidian/plugin-language";
 import "./core/i18n/strings";
 import { DEFAULT_SETTINGS, loadLabSettings, type LabSettings } from "./core/settings";
 import { TraceStore } from "./core/trace_store";
@@ -27,7 +28,7 @@ export default class LlmLabPlugin extends Plugin {
   private reader!: TraceReader;
 
   async onload(): Promise<void> {
-    setLang(pickLang(getLanguage()));
+    initPluginLanguage();
     this.settings = loadLabSettings(await this.loadData());
 
     const base = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;

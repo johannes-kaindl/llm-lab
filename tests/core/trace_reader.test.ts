@@ -60,4 +60,16 @@ describe("TraceReader", () => {
     expect(rows.map((r) => r.id).sort()).toEqual(["x", "y"]);
     expect(kaputt).toBe(1);
   });
+
+  it("zaehlt Zeilen ohne id oder ts als unlesbar statt an ihnen zu scheitern", async () => {
+    const roh = [JSON.stringify(rec({ id: "x" })), "null", "{}", "7", ""].join("\n");
+    const sink: TraceSink = {
+      append: async () => {}, remove: async () => {}, write: async () => {},
+      list: async () => [{ name: "2026-09-03.jsonl", bytes: 1 }],
+      read: async () => roh,
+    };
+    const { rows, kaputt } = await new TraceReader(sink, "lab").all();
+    expect(applyFilter(rows, {}, new Set()).map((r) => r.id)).toEqual(["x"]);
+    expect(kaputt).toBe(3);
+  });
 });

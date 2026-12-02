@@ -65,4 +65,11 @@ describe("DatasetStore", () => {
     const { sink } = fakeSink();
     expect(await new DatasetStore(sink, "lab").list()).toEqual([]);
   });
+
+  it("ueberspringt Zeilen ohne trace.id, auch `null`", async () => {
+    const { sink } = fakeSink({
+      "lab/dataset.jsonl": ["null", "{}", JSON.stringify(eintrag("t1", "up", "2026-09-03T11:00:00.000Z")), ""].join("\n"),
+    });
+    expect((await new DatasetStore(sink, "lab").list()).map((e) => e.trace.id)).toEqual(["t1"]);
+  });
 });

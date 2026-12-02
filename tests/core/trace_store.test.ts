@@ -292,6 +292,17 @@ describe("TraceStore — Serialisierung", () => {
   });
 });
 
+describe("TraceStore.removeRecord — unlesbare Zeilen und BOM", () => {
+  it("entfernt auch die erste Zeile hinter einer BOM und laesst unlesbare Zeilen stehen", async () => {
+    const pfad = "lab/traces/2026-08-22.jsonl";
+    const { sink, files } = fakeSink({
+      [pfad]: "\ufeff" + [JSON.stringify(rec), "kaputt{", "null", JSON.stringify({ ...rec, id: "t2" }), ""].join("\n"),
+    });
+    await expect(new TraceStore(sink, "lab", limits, () => "2026-08-22").removeRecord("2026-08-22", "t1")).resolves.toBe(true);
+    expect(files.get(pfad)).toBe(["kaputt{", "null", JSON.stringify({ ...rec, id: "t2" }), ""].join("\n"));
+  });
+});
+
 describe("TraceStore.onWritten — Ansichten erfahren von neuen Eintraegen", () => {
   it("meldet nach dem Anhaengen, nicht davor, und der Abbau beendet die Meldungen", async () => {
     const { sink, written } = fakeSink();

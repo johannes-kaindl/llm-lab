@@ -48,22 +48,3 @@ export function buildDatasetEntry(
     ratedAt,
   };
 }
-
-/** Zeilenweiser JSONL-Parser, der eine kaputte Zeile ueberspringt statt zu scheitern.
- *
- *  Ein Absturz waehrend `append` hinterlaesst eine abgeschnittene letzte Zeile. Die
- *  Anzahl wird ZURUECKGEGEBEN und nicht geschluckt: stilles Ueberspringen verbirgt
- *  Datenverlust, und die Ansicht nennt die Zahl in ihrer Fusszeile. */
-export function parseJsonl<T>(roh: string): { rows: T[]; kaputt: number } {
-  const rows: T[] = [];
-  let kaputt = 0;
-  for (const zeile of roh.split("\n")) {
-    if (zeile.trim() === "") continue;
-    try {
-      rows.push(JSON.parse(zeile) as T);
-    } catch {
-      kaputt++;
-    }
-  }
-  return { rows, kaputt };
-}
