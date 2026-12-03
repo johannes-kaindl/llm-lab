@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/llm-lab/core/rotation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/llm-lab/core/rotation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { SinkFile } from "../../../kit-obsidian/vault-file-sink";
 
 export type TraceFile = SinkFile;

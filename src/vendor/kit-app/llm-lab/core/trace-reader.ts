@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/llm-lab/core/trace-reader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/llm-lab/core/trace-reader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TraceSink } from "./trace-store";
 import type { TraceRecord } from "./types";
 import { parseJsonl } from "../../../kit/jsonl";

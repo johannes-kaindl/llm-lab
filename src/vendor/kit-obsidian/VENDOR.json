@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.116.0",
-  "sha": "fb47cc9",
+  "version": "0.117.0",
+  "sha": "23393a7",
   "vendored": "chat-host.ts, confirm.ts, help-setting.ts, hub.ts, status-bar-item.ts, plugin-language.ts, vault-file-sink.ts, lab-client.ts",
   "license": "AGPL-3.0-or-later"
 }
