@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";
