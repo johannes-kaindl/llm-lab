@@ -105,6 +105,53 @@ Das Plugin auszuschalten — oder zu entfernen — beendet die Aufzeichnung in d
 </p>
 <p align="center"><sub>Für die volle Größe auf eine Vorschau klicken — links: bevor irgendetwas aufgezeichnet wurde; rechts: Tags, eine Notiz oder eine Korrektur zu einer Bewertung hinzufügen</sub></p>
 
+## Kommandozeile
+
+Das Plugin ergänzt die Kommandozeile von Obsidian um Befehle (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.15.1). Aufruf als `obsidian <befehl>`; die Befehle arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl (sonst lautet die Antwort `Error: Command … not found`). Für Skripte gibt es `format=json`. Der Exit-Code von `obsidian` ist auch bei Fehlern 0: Ein Fehler ist eine Zeile `Error: …` auf der Standardausgabe bzw. `"ok": false` in der JSON-Antwort.
+
+| Befehl | Parameter | Was er tut |
+|---|---|---|
+| `llm-lab:status` | | Nennt die Befehle und zeigt den Zustand: ob mitgeschrieben wird, Pause, den Schalter **LLM-Aufrufe mitschreiben**, Grenzen und die Zahl ausgeschlossener Features und Ordner (nicht ihre Namen) |
+| `llm-lab:list` | `plugin=`, `model=`, `unrated`, `limit=` (Standard 20, höchstens 200), oder `errors-only` nur mit `limit=` | Liest: Aufzeichnungen, neueste zuerst |
+| `llm-lab:pause` | `state=on` oder `state=off` (Pflicht); `dry-run` | Pausiert das Mitschreiben dieser Sitzung oder setzt es fort |
+| `llm-lab:rotate` | `dry-run` | Löscht die Trace-Dateien über der Alters- oder Größengrenze der Einstellungen |
+
+`llm-lab:list` liefert nur Kopfdaten: id, Zeit, aufrufendes Plugin, Feature, Modell, Latenz, fehlgeschlagen, bewertet. Nachrichten, Antworten und Fehlertexte gibt der Befehl nie aus. Fehlgeschlagene Aufrufe erscheinen nur mit `errors-only`.
+
+```text
+$ obsidian llm-lab:list
+Showing 2 of 2 recorded answered calls, newest first. Failed calls are not listed here (1 recorded); errors-only lists them.
+2026-12-04T01:00:00.000Z probe-beta/chat model-b 12 ms, unrated (id seed-b)
+2026-12-04T00:00:00.000Z probe-alpha/chat model-a 12 ms, rated (id seed-a)
+1 line in the trace files cannot be read
+```
+
+```text
+$ obsidian llm-lab:pause state=on dry-run format=json
+{"contract":1,"ok":true,"command":"llm-lab:pause","effect":"none","paths":[],"dry_run":true,"planned":{"effect":"changed","paths":[]},"state_only":true,"data":{"was_paused":false,"paused":true,"enabled":true,"recording":false}}
+
+$ obsidian llm-lab:pause state=off
+Recording is resumed for this session.
+```
+
+```text
+$ obsidian llm-lab:rotate dry-run format=json
+{"contract":1,"ok":true,"command":"llm-lab:rotate","effect":"none","paths":[],"dry_run":true,"planned":{"effect":"deleted","paths":[]},"state_only":true,"data":{"keep_days":7,"max_trace_mb":20,"trace_files":3,"would_delete":["2026-10-24.jsonl","2026-10-25.jsonl"],"would_delete_bytes":590}}
+
+$ obsidian llm-lab:rotate format=json
+{"contract":1,"ok":true,"command":"llm-lab:rotate","effect":"deleted","paths":[],"state_only":true,"data":{"keep_days":7,"max_trace_mb":20,"deleted":["2026-10-24.jsonl","2026-10-25.jsonl"]}}
+```
+
+Ein Parameter, der übergangen würde, ist ein Fehler:
+
+```text
+$ obsidian llm-lab:list errors-only plugin=probe-beta format=json
+{"contract":1,"ok":false,"command":"llm-lab:list","error":{"code":"usage","message":"errors-only cannot be combined with plugin=, model= or unrated","hint":"Call it with errors-only and limit= only."}}
+```
+
+- **Notizen bleiben unberührt.** Kein Befehl legt eine Notiz an, ändert oder löscht eine; `paths` ist immer leer. `pause` ändert nur die laufende Sitzung (nicht gespeichert, endet beim nächsten Start). `rotate` löscht Dateien in `.obsidian/plugins/llm-lab/traces/` endgültig, dieselben, die das Plugin beim Start und nach jedem Eintrag ohne Rückfrage löscht. Die Datei von heute und der bewertete Datensatz bleiben.
+- **Nicht über die Kommandozeile:** eine Aufzeichnung bewerten (das Urteil eines Menschen, bleibt in der Ansicht), eine einzelne Aufzeichnung löschen, den Schalter **LLM-Aufrufe mitschreiben** umlegen und einen Aufruf protokollieren (dafür ist die Plugin-API da).
+
 ## Konfiguration
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/settings.png" width="820" alt="Der vollständige LLM-Lab-Einstellungen-Tab: LLM-Aufrufe mitschreiben, Statusleiste, Traces aufbewahren, Maximale Trace-Größe, Diese Features nie mitschreiben, Notizen aus diesen Ordnern nie mitschreiben, Strenger Ordner-Ausschluss, Personenbezogenes auch im rohen Trace maskieren, Zusätzliche Begriffe maskieren, sowie die drei inhaltlich verbindlichen Hinweiszeilen Where the data is stored, What masking does and does not catch, What the folder filter can and cannot see">

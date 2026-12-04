@@ -12,6 +12,8 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 **Nicht-Ziele:** kein eigener LLM-Client, kein Netzwerkzugriff, kein Export, keine Statistik-Auswertung (die Panels `stats` und `export` der Ansicht sind nicht gebaut; gebaut ist „Bewerten“). LLM Lab ruft nie selbst ein Modell auf — es zeichnet nur auf, was ein anderes Plugin bereits gesendet und empfangen hat.
 
+**Stand Obsidian-CLI (2026-12-04, unveröffentlicht):** `llm-lab:status`, `list` (nur Kopfdaten), `pause`, `rotate`; Quelle im Kit (`src/apps/llm-lab/obsidian/cli.ts`), Nutzertext in README § „Command line“. Bewerten, `log`, Einzel-Löschen und der Schalter „Record LLM calls“ sind nicht angebunden.
+
 ## Architecture principles
 
 **Der gesamte Code liegt in `obsidian-kit` (`src/apps/llm-lab/`, Einstieg `mountLlmLab`, Tests dort unter `tests/apps/llm-lab/`) und ist hier nur vendort** (`src/vendor/`). Das Plugin trägt `src/main.ts` (Klasse `extends Plugin`, ruft `mountLlmLab`, reicht `api` durch), `styles.css` (erzeugt aus `HUB_CSS`, `CHAT_HOST_CSS`, `LLM_LAB_CSS`), Manifest, Verdrahtungstest und GUI-Smoke. Eine Fachänderung ist: im Kit bauen, Tag, Pin in `tools/kit-sync.json`, `sh tools/sync-kit.sh`, `styles.css` nachziehen, Gate, GUI-Smoke.

@@ -105,6 +105,53 @@ Turning the plugin off — or removing it — stops all recording for that vault
 </p>
 <p align="center"><sub>Click either preview for full size — left: before anything has been recorded; right: adding tags, a note or a correction to a rating</sub></p>
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. For a vault that is not the default one, put `vault=<name>` **in front of** the command (otherwise the answer is `Error: Command … not found`). Add `format=json` for scripts. The exit code of `obsidian` is 0 even on failure: an error is a line `Error: …` on standard output, or `"ok": false` in the JSON answer.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `llm-lab:status` | | Lists the commands and shows the state: recording, paused, the switch **Record LLM calls**, limits, and how many features and folders are excluded (not their names) |
+| `llm-lab:list` | `plugin=`, `model=`, `unrated`, `limit=` (default 20, at most 200), or `errors-only` with `limit=` only | Reads: recorded calls, newest first |
+| `llm-lab:pause` | `state=on` or `state=off` (required); `dry-run` | Pauses or resumes recording for this session |
+| `llm-lab:rotate` | `dry-run` | Deletes the trace files over the age or size limit of the settings |
+
+`llm-lab:list` returns header data only: id, time, calling plugin, feature, model, latency, failed, rated. It never returns messages, answers or error texts. Failed calls are listed only with `errors-only`.
+
+```text
+$ obsidian llm-lab:list
+Showing 2 of 2 recorded answered calls, newest first. Failed calls are not listed here (1 recorded); errors-only lists them.
+2026-12-04T01:00:00.000Z probe-beta/chat model-b 12 ms, unrated (id seed-b)
+2026-12-04T00:00:00.000Z probe-alpha/chat model-a 12 ms, rated (id seed-a)
+1 line in the trace files cannot be read
+```
+
+```text
+$ obsidian llm-lab:pause state=on dry-run format=json
+{"contract":1,"ok":true,"command":"llm-lab:pause","effect":"none","paths":[],"dry_run":true,"planned":{"effect":"changed","paths":[]},"state_only":true,"data":{"was_paused":false,"paused":true,"enabled":true,"recording":false}}
+
+$ obsidian llm-lab:pause state=off
+Recording is resumed for this session.
+```
+
+```text
+$ obsidian llm-lab:rotate dry-run format=json
+{"contract":1,"ok":true,"command":"llm-lab:rotate","effect":"none","paths":[],"dry_run":true,"planned":{"effect":"deleted","paths":[]},"state_only":true,"data":{"keep_days":7,"max_trace_mb":20,"trace_files":3,"would_delete":["2026-10-24.jsonl","2026-10-25.jsonl"],"would_delete_bytes":590}}
+
+$ obsidian llm-lab:rotate format=json
+{"contract":1,"ok":true,"command":"llm-lab:rotate","effect":"deleted","paths":[],"state_only":true,"data":{"keep_days":7,"max_trace_mb":20,"deleted":["2026-10-24.jsonl","2026-10-25.jsonl"]}}
+```
+
+A parameter that would be ignored is an error:
+
+```text
+$ obsidian llm-lab:list errors-only plugin=probe-beta format=json
+{"contract":1,"ok":false,"command":"llm-lab:list","error":{"code":"usage","message":"errors-only cannot be combined with plugin=, model= or unrated","hint":"Call it with errors-only and limit= only."}}
+```
+
+- **No notes are touched.** None of these commands creates, changes or deletes a note; `paths` is always empty. `pause` changes only the running session (not saved, it ends at the next start). `rotate` deletes files in `.obsidian/plugins/llm-lab/traces/` for good, the same ones the plugin deletes at start and after each recorded call, without asking, as in the app. The file of today and the rated dataset stay.
+- **Not available from the command line:** rating a recording (it is a person's judgement and stays in the view), deleting a single recording, the setting **Record LLM calls**, and logging a call (that is what the plugin API is for).
+
 ## Configuration
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/settings.png" width="820" alt="The full LLM Lab settings tab: Record LLM calls, Status bar, Keep traces for, Maximum trace size, Never record these features, Never record notes from these folders, Strict folder exclusion, Mask personal data in raw traces too, Additional terms to mask, and the three binding hint lines Where the data is stored, What masking does and does not catch, What the folder filter can and cannot see">
