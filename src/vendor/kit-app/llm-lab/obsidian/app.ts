@@ -1,11 +1,12 @@
-// vendored from obsidian-kit@0.117.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
+import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { vaultFileSink } from "../../../kit-obsidian/vault-file-sink";
 import { DEFAULT_SETTINGS, loadLabSettings, type LabSettings } from "../core/settings";
-import { TraceStore } from "../core/trace-store";
+import { TraceStore, type RotationPlan, type RotationResult } from "../core/trace-store";
 import { DatasetStore } from "../core/dataset-store";
 import { TraceReader } from "../core/trace-reader";
 import { buildDatasetEntry, type RateInput } from "../core/dataset";
@@ -15,10 +16,13 @@ import type { TraceRecord } from "../core/types";
 import { LabSettingTab } from "./settings-tab";
 import { LabView, VIEW_TYPE_LAB } from "./lab-view";
 import { RatePanel, type RatePanelHost } from "./rate-panel";
+import { registerLlmLabCli } from "./cli";
 
 export class LlmLabApp {
   settings: LabSettings = DEFAULT_SETTINGS;
   api!: LlmLabApi;
+  /** Was am Obsidian-CLI angemeldet wurde (auf Apps ohne die API: nichts). */
+  cli!: CliRegistration;
   /** Sitzungszustand, bewusst nicht persistiert: eine Pause soll beim naechsten Start
    *  von selbst enden, damit niemand wochenlang stumm mitlaeuft, ohne es zu merken. */
   private paused = false;
@@ -71,10 +75,7 @@ export class LlmLabApp {
     plugin.addCommand({
       id: "toggle-pause",
       name: t("command.togglePause"),
-      callback: () => {
-        this.paused = !this.paused;
-        this.statusItem.refresh();
-      },
+      callback: () => { this.setPaused(!this.paused); },
     });
 
     plugin.addSettingTab(new LabSettingTab(plugin.app, this));
@@ -93,6 +94,34 @@ export class LlmLabApp {
     plugin.addCommand({ id: "rate-up", name: t("command.rateUp"), callback: () => this.activeRatePanel()?.rateCurrent("up") });
     plugin.addCommand({ id: "rate-down", name: t("command.rateDown"), callback: () => this.activeRatePanel()?.rateCurrent("down") });
     plugin.addCommand({ id: "delete-record", name: t("command.deleteRecord"), callback: () => this.activeRatePanel()?.deleteCurrent() });
+
+    this.cli = registerLlmLabCli(plugin, this);
+  }
+
+  isPaused(): boolean {
+    return this.paused;
+  }
+
+  /** Pause dieser Sitzung (nicht gespeichert); Befehl und CLI setzen sie hier. */
+  setPaused(on: boolean): void {
+    this.paused = on;
+    this.statusItem.refresh();
+  }
+
+  /** Alle Aufzeichnungen samt der Zahl unlesbarer Zeilen und den schon bewerteten ids. Liest nur. */
+  async recordings(): Promise<{ rows: TraceRecord[]; kaputt: number; ratedIds: Set<string> }> {
+    const { rows, kaputt } = await this.reader.all();
+    return { rows, kaputt, ratedIds: await this.dataset.ratedIds() };
+  }
+
+  /** Was ein Rotationslauf jetzt entfernen wuerde. Liest nur. */
+  planRotation(): Promise<RotationPlan> {
+    return this.store.planRotate();
+  }
+
+  /** Derselbe Rotationslauf wie beim Start und nach jedem Eintrag. */
+  rotate(): Promise<RotationResult> {
+    return this.store.rotate();
   }
 
   /** Host-Vertrag fuer eine frisch gebaute RatePanel-Instanz — Store/Dataset/Reader sind

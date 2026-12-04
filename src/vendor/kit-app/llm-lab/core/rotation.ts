@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/llm-lab/core/rotation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/llm-lab/core/rotation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { SinkFile } from "../../../kit-obsidian/vault-file-sink";
 
 export type TraceFile = SinkFile;
@@ -9,6 +9,11 @@ export interface RotationLimits {
 }
 
 const DATED = /^(\d{4}-\d{2}-\d{2})\.jsonl$/;
+
+/** Eine Tagesdatei der Traces (`YYYY-MM-DD.jsonl`); nur solche sieht die Rotation an. */
+export function isTraceFile(name: string): boolean {
+  return DATED.test(name);
+}
 
 function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);

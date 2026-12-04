@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/llm-lab/core/trace-reader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/llm-lab/core/trace-reader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TraceSink } from "./trace-store";
 import type { TraceRecord } from "./types";
 import { parseJsonl } from "../../../kit/jsonl";
@@ -21,8 +21,17 @@ export interface TraceFilter {
   nurFehler?: boolean;
 }
 
-/** Pur: Filter + Sortierung + Grenze. Ohne Sink testbar. */
+/** Pur: Filter + Sortierung + Grenze der Ansicht. Ohne Sink testbar. */
 export function applyFilter(
+  rows: TraceRecord[],
+  filter: TraceFilter,
+  ratedIds: Set<string>,
+): TraceRecord[] {
+  return matchRecords(rows, filter, ratedIds).slice(0, LISTEN_GRENZE);
+}
+
+/** Dasselbe ohne die Grenze: alle Treffer, neueste zuerst (wer selbst kuerzt, braucht die Zahl der Treffer). */
+export function matchRecords(
   rows: TraceRecord[],
   filter: TraceFilter,
   ratedIds: Set<string>,
@@ -43,7 +52,7 @@ export function applyFilter(
     // Tiebreaker bei gleichen Timestamps: nach id descending (neuere Eintraege zuerst)
     return a.id > b.id ? -1 : a.id < b.id ? 1 : 0;
   });
-  return out.slice(0, LISTEN_GRENZE);
+  return out;
 }
 
 const DATED = /^\d{4}-\d{2}-\d{2}\.jsonl$/;

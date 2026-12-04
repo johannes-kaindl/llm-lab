@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.117.0, src/apps/llm-lab/core/trace-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/llm-lab/core/trace-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TraceRecord } from "./types";
 import type { VaultFileSink } from "../../../kit-obsidian/vault-file-sink";
 import { redactKeysInValue } from "../../../kit/redact";
+import { errorMessage } from "../../../kit/error-message";
 import { appendJsonl, parseJsonl } from "../../../kit/jsonl";
 import { redactPii } from "./redact-pii";
-import { planRotation, type RotationLimits } from "./rotation";
+import { isTraceFile, planRotation, type RotationLimits, type TraceFile } from "./rotation";
 
 /** UTC-Folgetag als "YYYY-MM-DD" — Grundlage fuer den Mitternachts-Fallback in
  *  `removeRecord` (Befund M7). Reine Datumsarithmetik, kein `Date.now()`. */
@@ -16,6 +17,18 @@ function naechsterTag(tag: string): string {
 
 /** Der Datei-Port des Stores: die Schnittstelle aus dem Kit (`vault-file-sink`). Injiziert, damit der Store ohne Plattform-Laufzeit testbar ist. */
 export type TraceSink = VaultFileSink;
+
+/** Was ein Rotationslauf entfernen wuerde. `files` zaehlt alle Eintraege des traces-Ordners, die die Regel ansieht. */
+export interface RotationPlan {
+  doomed: TraceFile[];
+  files: number;
+}
+
+/** Was ein Rotationslauf getan hat. `error` steht, wenn er abgebrochen ist; `removed` nennt, was bis dahin weg war. */
+export interface RotationResult {
+  removed: string[];
+  error?: string;
+}
 
 export interface WriteOptions {
   /** Endpunkt-Schluessel, die maskiert werden. Laeuft IMMER, auf jeder Schicht. */
@@ -113,19 +126,46 @@ export class TraceStore {
    *  nie etwas weg, egal wie kurz `keepDays` gesetzt ist. Fehler werden geschluckt, mit
    *  derselben Zusage wie bei `writeNow`: eine gescheiterte Rotation darf einen Aufrufer
    *  nie zu Fall bringen. */
-  async rotate(): Promise<void> {
-    return this.serialize(() => this.rotateNow());
+  async rotate(): Promise<RotationResult> {
+    let result: RotationResult = { removed: [] };
+    await this.serialize(async () => { result = await this.rotateNow(); });
+    return result;
+  }
+
+  /** Was `rotate()` jetzt entfernen wuerde, ohne etwas zu entfernen. Laeuft ueber dieselbe Kette, damit ein laufendes
+   *  Schreiben nicht dazwischen gerat. Anders als `rotate()` wirft sie: ein Plan, der nicht lesen konnte, ist kein leerer Plan. */
+  async planRotate(): Promise<RotationPlan> {
+    let plan: RotationPlan = { doomed: [], files: 0 };
+    let failure: { error: unknown } | undefined;
+    await this.serialize(async () => {
+      try {
+        plan = await this.planNow();
+      } catch (error) {
+        failure = { error };
+      }
+    });
+    if (failure) throw failure.error;
+    return plan;
+  }
+
+  private async planNow(): Promise<RotationPlan> {
+    const files = await this.sink.list(this.dir());
+    const names = new Set(planRotation(files, this.limits(), this.today()));
+    return { doomed: files.filter((f) => names.has(f.name)).sort((a, b) => a.name.localeCompare(b.name)), files: files.filter((f) => isTraceFile(f.name)).length };
   }
 
   /** Die eigentliche Arbeit — NUR aufrufen, wenn man bereits in der Kette laeuft. */
-  private async rotateNow(): Promise<void> {
+  private async rotateNow(): Promise<RotationResult> {
+    const removed: string[] = [];
     try {
-      const files = await this.sink.list(this.dir());
-      for (const name of planRotation(files, this.limits(), this.today())) {
+      for (const { name } of (await this.planNow()).doomed) {
         await this.sink.remove(`${this.dir()}/${name}`);
+        removed.push(name);
       }
+      return { removed };
     } catch (e) {
       console.warn("LLM Lab: Rotation fehlgeschlagen", e);
+      return { removed, error: errorMessage(e) };
     }
   }
 

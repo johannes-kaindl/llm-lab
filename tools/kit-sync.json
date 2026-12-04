@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.117.0"
+      "ref": "7189a649f2b4c652bfe9ad57b4d7f9f9cbb8b5a0"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.103.0"
     }
   },
   "targets": [
@@ -26,7 +26,8 @@
         "settings",
         "num",
         "error-message",
-        "is-record"
+        "is-record",
+        "cli-contract"
       ]
     },
     {
@@ -55,7 +56,8 @@
         "status-bar-item",
         "plugin-language",
         "vault-file-sink",
-        "lab-client"
+        "lab-client",
+        "cli-actions"
       ],
       "rewrite": [
         [
@@ -132,6 +134,7 @@
       "from": "src/apps/llm-lab/obsidian",
       "modules": [
         "app",
+        "cli",
         "lab-view",
         "rate-details-modal",
         "rate-panel",
