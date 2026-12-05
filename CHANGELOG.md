@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-05
+
 ### Added
 
 - **Commands for the Obsidian CLI** (Obsidian 1.12.2 or newer): `llm-lab:status`, `llm-lab:list` (recorded calls, newest first, header data only: no messages, answers or error texts), `llm-lab:pause state=on|off` (pause or resume recording for this session) and `llm-lab:rotate` (delete the trace files over the age or size limit). `pause` and `rotate` take `dry-run`. Rating, deleting a single recording and the setting "Record LLM calls" stay in the app.
