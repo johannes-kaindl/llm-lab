@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- The whole implementation moved into obsidian-kit (`src/apps/llm-lab`, code-kit 0.103.0); this repository now vendors it. The recorded data, settings, commands and the plugin API (version 4) are unchanged.
+- The whole implementation moved into obsidian-kit (`src/apps/llm-lab`); this repository now vendors it (obsidian-kit 0.126.0, code-kit 0.105.0). An error answer at the command line always follows the answer contract (a command that only changes plugin state says so, and no change is claimed without a path). The recorded data, settings, commands and the plugin API (version 4) are unchanged.
 
 ## [0.11.0] — 2026-12-02
 

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/llm-lab/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/llm-lab/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LLM Lab am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Pause, Liste und Rotation sind dieselben Wege wie Befehl, Ansicht und Start. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte des
  *  Plugins. Die Liste gibt nur Kopfdaten: Nachrichten, Antworten und Fehlertexte sind so vertraulich wie die Notizen, aus denen sie stammen.

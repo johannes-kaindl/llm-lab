@@ -1,10 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.103.0",
-  "sha": "d268922",
+  "version": "0.105.0",
+  "sha": "4aa135b",
   "vendored": "folder-scope.ts, fold-case.ts, i18n.ts, redact.ts, rel-path.ts, split-list.ts, ensure-dir.ts, fnv1a.ts, jsonl.ts, regexp-escape.ts, settings.ts, num.ts, error-message.ts, is-record.ts, cli-contract.ts",
   "license": "AGPL-3.0-or-later",
-  "obsidian_kit_version": "0.122.0",
-  "obsidian_kit_sha": "0f7177e",
+  "obsidian_kit_version": "0.126.0",
+  "obsidian_kit_sha": "49f7d20",
   "obsidian_kit_vendored": "vault-path.ts"
 }
