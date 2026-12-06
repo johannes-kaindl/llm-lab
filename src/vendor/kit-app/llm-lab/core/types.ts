@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/llm-lab/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/llm-lab/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;

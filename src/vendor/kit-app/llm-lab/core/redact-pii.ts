@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/llm-lab/core/redact-pii.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/llm-lab/core/redact-pii.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** PII-Redaktion fuer TraceRecords: dünner Mantel um den Kit-Redaktor.
  *
  *  Die Muster, die Reihenfolge (EMAIL, IBAN, PHONE, URLCRED, dann eigene Begriffe), die
