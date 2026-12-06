@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-06
+
 ### Changed
 
 - The settings page is now an overview with sections (Recording, Privacy, Storage, Appearance) and a help line on top. The three lists are rows you can add to and remove from; retention and size limits are number fields. Stored values keep working; no keys change.
