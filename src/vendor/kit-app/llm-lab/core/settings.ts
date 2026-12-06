@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { filesystemPath, isInFolder } from "../../../kit/folder-scope";
 import { mergeSettings } from "../../../kit/settings";
 

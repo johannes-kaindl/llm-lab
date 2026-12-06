@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/llm-lab/obsidian/rate-details-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/llm-lab/obsidian/rate-details-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Modal, Setting, type App } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { splitList } from "../../../kit/split-list";

@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.126.0",
-  "sha": "49f7d20",
-  "vendored": "chat-host.ts, confirm.ts, help-setting.ts, hub.ts, status-bar-item.ts, plugin-language.ts, vault-file-sink.ts, lab-client.ts, cli-actions.ts",
+  "version": "0.135.0",
+  "sha": "38a70b4",
+  "vendored": "chat-host.ts, confirm.ts, help-setting.ts, hub.ts, status-bar-item.ts, plugin-language.ts, vault-file-sink.ts, lab-client.ts, cli-actions.ts, folder-suggest.ts, line-list-setting.ts, setting-body-host.ts, setting-status.ts, settings-overview.ts, settings_walker.ts, status-indicator.ts",
   "license": "AGPL-3.0-or-later"
 }

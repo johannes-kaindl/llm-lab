@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/llm-lab/obsidian/lab-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/llm-lab/obsidian/lab-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, type WorkspaceLeaf, type ViewStateResult } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { buildHubInto, type HubController, type HubPanel } from "../../../kit-obsidian/hub";

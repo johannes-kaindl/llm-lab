@@ -1,10 +1,14 @@
-// vendored from obsidian-kit@0.126.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von LLM Lab (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). Die Schluesselmengen und Platzhalter prueft `tests/apps/llm-lab/strings.test.ts`. */
 export const LLM_LAB_STRINGS_EN: Record<string, string> = {
   "view.title": "LLM Lab",
   "view.tab.rate": "Rate",
   "view.tab.stats": "Statistics",
   "view.tab.export": "Export",
+  "settings.areaTrace": "Recording",
+  "settings.areaTraceDesc": "What gets written and what is left out",
+  "settings.areaPrivacy": "Privacy",
+  "settings.areaPrivacyDesc": "Masking personal data in the trace",
   "settings.enabled.name": "Record LLM calls",
   "settings.enabled.desc": "When off, nothing is written at all.",
   "settings.keepDays.name": "Keep traces for (days)",
@@ -67,6 +71,10 @@ export const LLM_LAB_STRINGS_DE: Record<string, string> = {
   "view.tab.rate": "Bewerten",
   "view.tab.stats": "Statistik",
   "view.tab.export": "Export",
+  "settings.areaTrace": "Mitschreiben",
+  "settings.areaTraceDesc": "Was geschrieben wird und was draußen bleibt",
+  "settings.areaPrivacy": "Datenschutz",
+  "settings.areaPrivacyDesc": "Personenbezogenes im Trace maskieren",
   "settings.enabled.name": "LLM-Aufrufe mitschreiben",
   "settings.enabled.desc": "Ausgeschaltet wird gar nichts geschrieben.",
   "settings.keepDays.name": "Traces aufbewahren (Tage)",

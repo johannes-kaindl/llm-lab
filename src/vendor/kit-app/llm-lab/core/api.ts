@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { buildTraceRecord } from "./record";
 import { LAB_API_VERSION, type LabApi, type LabLogInput } from "../../../kit-obsidian/lab-client";
 import { shouldLog, type LabSettings } from "./settings";
