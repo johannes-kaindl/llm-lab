@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/llm-lab/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LLM Lab am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
- *  Pause, Liste und Rotation sind dieselben Wege wie Befehl, Ansicht und Start. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte des
+ *  Pause, Liste, Rotation und das Loeschen einer Aufzeichnung sind dieselben Wege wie Befehl, Ansicht und Start. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte des
  *  Plugins. Die Liste gibt nur Kopfdaten: Nachrichten, Antworten und Fehlertexte sind so vertraulich wie die Notizen, aus denen sie stammen.
  *  Bewerten ist das Urteil eines Menschen und bleibt der Ansicht vorbehalten; `log` nimmt Schluessel als Eingabe und bleibt bei der Plugin-API. */
 import type { Plugin } from "obsidian";
@@ -20,6 +20,8 @@ export interface LabCliHost {
   recordings(): Promise<{ rows: TraceRecord[]; kaputt: number; ratedIds: Set<string> }>;
   planRotation(): Promise<RotationPlan>;
   rotate(): Promise<RotationResult>;
+  /** Entfernt genau diese Aufzeichnung aus ihrer Tagesdatei, wie „Aktuelle Aufzeichnung loeschen“; `false`, wenn nichts entfernt wurde. */
+  removeRecording(record: TraceRecord): Promise<boolean>;
 }
 
 const DEFAULT_LIMIT = 20;
@@ -139,6 +141,26 @@ async function runRotate(host: LabCliHost): Promise<CliOutcome> {
   return { summary: `Deleted ${count(result.removed.length, "trace file")} over the limits (${limitsText(host)}).`, effect: "deleted", details: result.removed, data };
 }
 
+async function findRecording(host: LabCliHost, call: CliCall): Promise<{ record: TraceRecord; data: Record<string, unknown>; name: string }> {
+  const { id } = call.values;
+  if (id === undefined || id === "") throw new CliActionError("usage", "id= names the recording", "The action list shows the ids.");
+  const record = (await host.recordings()).rows.find((r) => r.id === id);
+  if (record === undefined) throw new CliActionError("not-found", "no recording with this id", "The action list shows the ids; errors-only lists the failed calls.");
+  const data = { id: field(record.id), time: field(record.ts), plugin: field(record.plugin), feature: field(record.feature), model: field(record.model) };
+  return { record, data, name: `the recording of ${data.time} (${data.plugin}/${data.feature}, ${data.model})` };
+}
+
+async function previewDelete(host: LabCliHost, call: CliCall): Promise<CliOutcome> {
+  const { data, name } = await findRecording(host, call);
+  return { summary: `Would delete ${name}. A rating of it stays in the dataset.`, effect: "deleted", data };
+}
+
+async function runDelete(host: LabCliHost, call: CliCall): Promise<CliOutcome> {
+  const { record, data, name } = await findRecording(host, call);
+  if (!(await host.removeRecording(record))) throw new CliActionError("failed", "the recording could not be removed", "The developer console of the app names the error.");
+  return { summary: `Deleted ${name}. A rating of it stays in the dataset.`, effect: "deleted", data };
+}
+
 export function llmLabCliActions(host: LabCliHost): CliAction[] {
   return [
     {
@@ -172,6 +194,17 @@ export function llmLabCliActions(host: LabCliHost): CliAction[] {
       stateOnly: true,
       preview: () => previewRotate(host),
       run: () => runRotate(host),
+    },
+    {
+      name: "delete-record",
+      description: "Delete one recorded call (id=, as list shows it) from its trace file, like the command that deletes the current recording. A rating of it stays in the dataset. Needs the switch delete.",
+      writes: true,
+      dryRun: true,
+      stateOnly: true,
+      confirm: "delete",
+      params: [{ name: "id", value: "<id>", description: "Id of the recording, as the action list shows it.", required: true }],
+      preview: (call) => previewDelete(host, call),
+      run: (call) => runDelete(host, call),
     },
   ];
 }

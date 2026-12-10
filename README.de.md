@@ -115,6 +115,7 @@ Das Plugin ergänzt die Kommandozeile von Obsidian um Befehle (sie muss in den a
 | `llm-lab:list` | `plugin=`, `model=`, `unrated`, `limit=` (Standard 20, höchstens 200), oder `errors-only` nur mit `limit=` | Liest: Aufzeichnungen, neueste zuerst |
 | `llm-lab:pause` | `state=on` oder `state=off` (Pflicht); `dry-run` | Pausiert das Mitschreiben dieser Sitzung oder setzt es fort |
 | `llm-lab:rotate` | `dry-run` | Löscht die Trace-Dateien über der Alters- oder Größengrenze der Einstellungen |
+| `llm-lab:delete-record` | `id=<id>` (Pflicht, wie `list` sie zeigt), `delete` (Pflicht-Schalter zur Bestätigung); `dry-run` | Löscht eine einzelne Aufzeichnung aus ihrer Trace-Datei, wie der Befehl **Aktuelle Aufzeichnung löschen**. Eine Bewertung dazu bleibt im Datensatz. Ein offener Tab **LLM Lab** zeigt die Zeile bis zum Neuladen |
 
 `llm-lab:list` liefert nur Kopfdaten: id, Zeit, aufrufendes Plugin, Feature, Modell, Latenz, fehlgeschlagen, bewertet. Nachrichten, Antworten und Fehlertexte gibt der Befehl nie aus. Fehlgeschlagene Aufrufe erscheinen nur mit `errors-only`.
 
@@ -149,8 +150,8 @@ $ obsidian llm-lab:list errors-only plugin=probe-beta format=json
 {"contract":1,"ok":false,"command":"llm-lab:list","error":{"code":"usage","message":"errors-only cannot be combined with plugin=, model= or unrated","hint":"Call it with errors-only and limit= only."}}
 ```
 
-- **Notizen bleiben unberührt.** Kein Befehl legt eine Notiz an, ändert oder löscht eine; `paths` ist immer leer. `pause` ändert nur die laufende Sitzung (nicht gespeichert, endet beim nächsten Start). `rotate` löscht Dateien in `.obsidian/plugins/llm-lab/traces/` endgültig, dieselben, die das Plugin beim Start und nach jedem Eintrag ohne Rückfrage löscht. Die Datei von heute und der bewertete Datensatz bleiben.
-- **Nicht über die Kommandozeile:** eine Aufzeichnung bewerten (das Urteil eines Menschen, bleibt in der Ansicht), eine einzelne Aufzeichnung löschen, den Schalter **LLM-Aufrufe mitschreiben** umlegen und einen Aufruf protokollieren (dafür ist die Plugin-API da).
+- **Notizen bleiben unberührt.** Kein Befehl legt eine Notiz an, ändert oder löscht eine; `paths` ist immer leer. `pause` ändert nur die laufende Sitzung (nicht gespeichert, endet beim nächsten Start). `rotate` löscht Dateien in `.obsidian/plugins/llm-lab/traces/` endgültig, dieselben, die das Plugin beim Start und nach jedem Eintrag ohne Rückfrage löscht. Die Datei von heute und der bewertete Datensatz bleiben. `delete-record` entfernt eine einzelne Aufzeichnung endgültig und nur mit dem Schalter `delete`.
+- **Nicht über die Kommandozeile:** eine Aufzeichnung bewerten (das Urteil eines Menschen, bleibt in der Ansicht), den Schalter **LLM-Aufrufe mitschreiben** umlegen und einen Aufruf protokollieren (dafür ist die Plugin-API da).
 
 ## Konfiguration
 

@@ -36,7 +36,7 @@ describe("LlmLabPlugin (Verdrahtung)", () => {
     const plugin = new LlmLabPlugin(host() as never, { id: "llm-lab", name: "LLM Lab", version: "0.0.0", dir: ".obsidian/plugins/llm-lab" } as never);
     await plugin.onload();
     expect(plugin.lab.cli.defects).toEqual([]);
-    expect(plugin.lab.cli.commands).toEqual(["llm-lab:status", "llm-lab:list", "llm-lab:pause", "llm-lab:rotate"]);
+    expect(plugin.lab.cli.commands).toEqual(["llm-lab:status", "llm-lab:list", "llm-lab:pause", "llm-lab:rotate", "llm-lab:delete-record"]);
     const calls: [string, Record<string, string>][] = [["status", {}], ["list", {}], ["pause", { state: "on", "dry-run": "true" }], ["rotate", { "dry-run": "true" }]];
     for (const [action, params] of calls) {
       const answer = JSON.parse(await runCli(plugin, `llm-lab:${action}`, { format: "json", ...params })) as { ok: boolean };

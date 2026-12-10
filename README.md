@@ -115,6 +115,7 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | `llm-lab:list` | `plugin=`, `model=`, `unrated`, `limit=` (default 20, at most 200), or `errors-only` with `limit=` only | Reads: recorded calls, newest first |
 | `llm-lab:pause` | `state=on` or `state=off` (required); `dry-run` | Pauses or resumes recording for this session |
 | `llm-lab:rotate` | `dry-run` | Deletes the trace files over the age or size limit of the settings |
+| `llm-lab:delete-record` | `id=<id>` (required, as `list` shows it), `delete` (required switch that confirms); `dry-run` | Deletes one recorded call from its trace file, like the command **Delete current recording**. A rating of it stays in the dataset. An open **LLM Lab** tab shows the row until it is reloaded |
 
 `llm-lab:list` returns header data only: id, time, calling plugin, feature, model, latency, failed, rated. It never returns messages, answers or error texts. Failed calls are listed only with `errors-only`.
 
@@ -149,8 +150,8 @@ $ obsidian llm-lab:list errors-only plugin=probe-beta format=json
 {"contract":1,"ok":false,"command":"llm-lab:list","error":{"code":"usage","message":"errors-only cannot be combined with plugin=, model= or unrated","hint":"Call it with errors-only and limit= only."}}
 ```
 
-- **No notes are touched.** None of these commands creates, changes or deletes a note; `paths` is always empty. `pause` changes only the running session (not saved, it ends at the next start). `rotate` deletes files in `.obsidian/plugins/llm-lab/traces/` for good, the same ones the plugin deletes at start and after each recorded call, without asking, as in the app. The file of today and the rated dataset stay.
-- **Not available from the command line:** rating a recording (it is a person's judgement and stays in the view), deleting a single recording, the setting **Record LLM calls**, and logging a call (that is what the plugin API is for).
+- **No notes are touched.** None of these commands creates, changes or deletes a note; `paths` is always empty. `pause` changes only the running session (not saved, it ends at the next start). `rotate` deletes files in `.obsidian/plugins/llm-lab/traces/` for good, the same ones the plugin deletes at start and after each recorded call, without asking, as in the app. The file of today and the rated dataset stay. `delete-record` removes a single recording for good and only with the switch `delete`.
+- **Not available from the command line:** rating a recording (it is a person's judgement and stays in the view), the setting **Record LLM calls**, and logging a call (that is what the plugin API is for).
 
 ## Configuration
 

@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, setIcon, type App } from "obsidian";
+import { localTime } from "../../../kit/local-stamp";
 import { t } from "../../../kit/i18n";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import type { HubPanel } from "../../../kit-obsidian/hub";
@@ -180,7 +181,7 @@ export class RatePanel implements HubPanel<"rate"> {
     z.toggleClass("is-active", i === this.auswahl);
     z.onclick = () => { this.auswahl = i; this.render(); };
 
-    z.createSpan({ text: r.ts.slice(11, 16) });
+    z.createSpan({ text: localTime(new Date(r.ts)) });
     z.createSpan({ cls: "llm-lab-zeile-meta", text: `${r.plugin} · ${r.feature} · ${r.model}` });
 
     // Zustand nie ueber Farbe allein (WCAG 1.4.1): Icon UND Text.

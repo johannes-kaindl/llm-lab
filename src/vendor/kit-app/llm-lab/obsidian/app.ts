@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";
@@ -119,6 +119,11 @@ export class LlmLabApp {
     return this.store.planRotate();
   }
 
+  /** Eine Aufzeichnung loeschen; Ansicht und CLI gehen diesen Weg. */
+  removeRecording(trace: TraceRecord): Promise<boolean> {
+    return this.store.removeRecord(TraceReader.dayOf(trace), trace.id);
+  }
+
   /** Derselbe Rotationslauf wie beim Start und nach jedem Eintrag. */
   rotate(): Promise<RotationResult> {
     return this.store.rotate();
@@ -137,7 +142,7 @@ export class LlmLabApp {
         const redaktor = createPiiRedactor(this.settings.customPiiTerms);
         await this.dataset.add(buildDatasetEntry(trace, urteil, redaktor, new Date().toISOString()));
       },
-      remove: (trace: TraceRecord) => this.store.removeRecord(TraceReader.dayOf(trace), trace.id),
+      remove: (trace: TraceRecord) => this.removeRecording(trace),
       onTraceWritten: (lauscher: () => void) => this.store.onWritten(lauscher),
     };
   }
