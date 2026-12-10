@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-10
+
 ### Added
 
 - Command line action `llm-lab:delete-record id=<id> delete` deletes one recorded call; with `dry-run` it only says what it would delete. A rating of the call stays in the dataset.
