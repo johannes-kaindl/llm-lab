@@ -1,10 +1,31 @@
-// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
 }
 
-export interface TraceRecord {
+/** Anfrage-Parameter, wie der Melder sie an den Endpunkt geschickt hat (Sampling und Verwandtes, z.B. `temperature`, `max_tokens`,
+ *  `chat_template_kwargs`): JSON-Werte unter den Namen der Anfrage. Werte unter geheim klingenden Namen werden beim Bauen geschwaerzt. */
+export type TraceParams = Record<string, unknown>;
+
+/** Ein Werkzeug-Aufruf des Modells samt dem, was das Werkzeug zurueckgab. So vertraulich wie die Nachrichten. */
+export interface TraceToolCall {
+  name: string;
+  /** Die Argumente als Text (meist JSON, wie das Modell sie geschrieben hat). */
+  arguments?: string;
+  /** Das Ergebnis als Text; fehlt, solange es keines gibt. */
+  result?: string;
+  /** Das Werkzeug ist gescheitert; `result` traegt dann die Fehlermeldung. */
+  failed?: boolean;
+}
+
+/** Was ein Melder seit Welle 46 zusaetzlich mitgeben kann. Beides optional: alte Melder und alte Aufzeichnungen bleiben gueltig. */
+export interface TraceExtras {
+  params?: TraceParams;
+  toolCalls?: TraceToolCall[];
+}
+
+export interface TraceRecord extends TraceExtras {
   id: string;
   ts: string;
   /** manifest-id des aufrufenden Plugins, z.B. "vault-retrieval". */

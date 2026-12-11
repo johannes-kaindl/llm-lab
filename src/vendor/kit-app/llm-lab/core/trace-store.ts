@@ -1,11 +1,11 @@
-// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/core/trace-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/core/trace-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TraceRecord } from "./types";
-import type { VaultFileSink } from "../../../kit-obsidian/vault-file-sink";
+import type { SinkFile, VaultFileSink } from "../../../kit-obsidian/vault-file-sink";
 import { redactKeysInValue } from "../../../kit/redact";
 import { errorMessage } from "../../../kit/error-message";
-import { appendJsonl, parseJsonl } from "../../../kit/jsonl";
+import { appendJsonl, removeJsonlRows } from "../../../kit/jsonl";
+import { isDayFile, planRotation, type DayFile, type DayFileLimits } from "../../../kit/rotation";
 import { redactPii } from "./redact-pii";
-import { isTraceFile, planRotation, type RotationLimits, type TraceFile } from "./rotation";
 
 /** UTC-Folgetag als "YYYY-MM-DD" — Grundlage fuer den Mitternachts-Fallback in
  *  `removeRecord` (Befund M7). Reine Datumsarithmetik, kein `Date.now()`. */
@@ -17,6 +17,10 @@ function naechsterTag(tag: string): string {
 
 /** Der Datei-Port des Stores: die Schnittstelle aus dem Kit (`vault-file-sink`). Injiziert, damit der Store ohne Plattform-Laufzeit testbar ist. */
 export type TraceSink = VaultFileSink;
+
+/** Eine Datei im traces-Ordner und die beiden Grenzen aus den Einstellungen (Regel: code-kit `rotation`, nur Tagesdateien, nie die heutige). */
+export type TraceFile = SinkFile & DayFile;
+export type RotationLimits = DayFileLimits;
 
 /** Was ein Rotationslauf entfernen wuerde. `files` zaehlt alle Eintraege des traces-Ordners, die die Regel ansieht. */
 export interface RotationPlan {
@@ -72,10 +76,10 @@ export class TraceStore {
 
   private readonly lauscher = new Set<() => void>();
 
-  /** Meldet jeden erfolgreich angehaengten Eintrag, NACH dem Schreiben (die Zeile steht dann auf der Platte).
-   *  Fuer Ansichten, die sonst nur beim Oeffnen lesen und einen waehrenddessen eintreffenden Eintrag nie
-   *  sehen (gemessen 2026-11-12: Bewerten-Ansicht zeigte 3 von 4 Zeilen, solange sie vor dem letzten
-   *  Eintrag geoeffnet wurde). Gibt den Abbau zurueck. Ein werfender Lauscher stoert weder den Schreibvorgang
+  /** Meldet jede Aenderung am Bestand, NACHDEM sie auf der Platte steht: ein angehaengter Eintrag, ein
+   *  geloeschter (auch ueber das CLI), eine Rotation, die Dateien entfernt hat. Fuer Ansichten, die sonst
+   *  nur beim Oeffnen lesen (gemessen 2026-11-12: Bewerten-Ansicht zeigte 3 von 4 Zeilen, solange sie vor
+   *  dem letzten Eintrag geoeffnet wurde; bis Welle 46 blieb eine per CLI geloeschte Zeile stehen). Gibt den Abbau zurueck. Ein werfender Lauscher stoert weder den Schreibvorgang
    *  noch die anderen — Telemetrie darf nie zu Fall bringen, was sie beobachtet. */
   onWritten(lauscher: () => void): () => void {
     this.lauscher.add(lauscher);
@@ -151,7 +155,7 @@ export class TraceStore {
   private async planNow(): Promise<RotationPlan> {
     const files = await this.sink.list(this.dir());
     const names = new Set(planRotation(files, this.limits(), this.today()));
-    return { doomed: files.filter((f) => names.has(f.name)).sort((a, b) => a.name.localeCompare(b.name)), files: files.filter((f) => isTraceFile(f.name)).length };
+    return { doomed: files.filter((f) => names.has(f.name)).sort((a, b) => a.name.localeCompare(b.name)), files: files.filter((f) => isDayFile(f.name)).length };
   }
 
   /** Die eigentliche Arbeit — NUR aufrufen, wenn man bereits in der Kette laeuft. */
@@ -166,6 +170,9 @@ export class TraceStore {
     } catch (e) {
       console.warn("LLM Lab: Rotation fehlgeschlagen", e);
       return { removed, error: errorMessage(e) };
+    } finally {
+      // Auch ein abgebrochener Lauf hat entfernt, was in `removed` steht.
+      if (removed.length > 0) this.meldeGeschrieben();
     }
   }
 
@@ -192,20 +199,13 @@ export class TraceStore {
           const pfad = `${this.dir()}/${kandidat}.jsonl`;
           const roh = await this.sink.read(pfad);
           if (roh === "") continue;
-          const treffer = new Set<number>();
-          parseJsonl(roh, {
-            accept: (v, zeile) => {
-              if ((v as { id?: unknown } | null)?.id === id) treffer.add(zeile);
-              return v;
-            },
-          });
-          if (treffer.size === 0) continue;
-          // Gefiltert werden die ROHEN Zeilen: eine unlesbare bleibt stehen — sie ist nicht der
-          // gesuchte Record, und stilles Wegwerfen waere genau der Datenverlust, den diese Kette
-          // verhindern soll.
-          const behalten = roh.split("\n").filter((zeile, i) => !treffer.has(i + 1) && zeile.trim() !== "");
-          await this.sink.write(pfad, behalten.length > 0 ? behalten.join("\n") + "\n" : "");
+          // Gefiltert werden die ROHEN Zeilen: eine unlesbare bleibt stehen (und eine leere), denn stilles
+          // Wegwerfen waere genau der Datenverlust, den diese Kette verhindern soll.
+          const ohne = removeJsonlRows(roh, (v) => (v as { id?: unknown } | null)?.id === id);
+          if (ohne.removed === 0) continue;
+          await this.sink.write(pfad, ohne.text);
           ok = true;
+          this.meldeGeschrieben();
           break;
         } catch (e) {
           console.warn("LLM Lab: Record konnte nicht entfernt werden", e);

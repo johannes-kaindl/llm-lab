@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/obsidian/vault-file-sink.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/vault-file-sink.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** vault-file-sink — Dateien eines Plugins über Obsidians `DataAdapter` als schmaler Port: anhängen, auflisten, lesen, ersetzen, entfernen (Welle 41, Umzug llm-lab).
  *
  *  Vertrag: `vaultFileSink(adapter) → VaultFileSink`. Der Port wird in den reinen Kern injiziert; Tests laufen dort ohne Plattform mit einem Fake.

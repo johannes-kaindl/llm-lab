@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { buildTraceRecord } from "./record";
 import { LAB_API_VERSION, type LabApi, type LabLogInput } from "../../../kit-obsidian/lab-client";
 import { shouldLog, type LabSettings } from "./settings";
 import type { TraceStore } from "./trace-store";
+import type { TraceExtras } from "./types";
 
 /** Version des oeffentlichen Vertrags. Die Zahl und die Formen (`LabLogInput`, `LabStatus`, `LlmLabApi`) stehen seit dem Umzug ins Kit nur noch in
  *  `obsidian/lab-client` (die Konsumenten vendoren dieselbe Datei): eine Wahrheit fuer Anbieter und Konsument. Wird bei jeder brechenden Aenderung dort erhoeht;
@@ -15,6 +16,9 @@ import type { TraceStore } from "./trace-store";
 export const LLM_LAB_API_VERSION = LAB_API_VERSION;
 
 export type { LabLogInput };
+/** Was `log()` annimmt: der Vertrag v4 aus `lab-client` und seit Welle 46 additiv `params` und `toolCalls` (keine neue Version:
+ *  ein aelteres Lab uebergeht die Felder, ein aelterer Melder laesst sie weg). */
+export type LabRecordInput = LabLogInput & TraceExtras;
 export type LabStatus = ReturnType<LabApi["status"]>;
 
 /** Vertrag, den llm-lab anderen Obsidian-Plugins als `plugin.api` anbietet.
@@ -25,7 +29,7 @@ export interface LlmLabApi extends Readonly<Pick<LabApi, "apiVersion">> {
    *  Ein `Promise<string>` zwaenge jeden Konsumenten, der die id fuer einen spaeteren
    *  Bewertungsknopf braucht, zu einem `await` mitten im Antwortpfad — genau die
    *  Kopplung, die "Telemetrie bremst nie" ausschliessen soll. */
-  log(input: LabLogInput): string;
+  log(input: LabRecordInput): string;
 }
 
 export interface ApiDeps {
@@ -48,7 +52,7 @@ export function createLlmLabApi(deps: ApiDeps): LlmLabApi {
       };
     },
 
-    log(input: LabLogInput): string {
+    log(input: LabRecordInput): string {
       // Die Zusage ist "log() wirft nie" — ein Konsument ruft synchron mitten in seinem
       // eigenen Streaming-Pfad auf und darf dabei nie reissen, auch nicht bei fehlerhaftem
       // Input. Die Garantie gehoert der Seite, die sie verspricht, nicht jedem Aufrufer

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Recordings can include request parameters and tool calls with results (optional `params`/`toolCalls` in `log()`, masked like messages).
+- The help row in the settings has a new button “Request a feature”.
+
+### Fixed
+
+- An open tab drops recordings deleted from the command line.
+
 ## [0.14.0] — 2026-12-10
 
 ### Added

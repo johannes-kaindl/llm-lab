@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von LLM Lab (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). Die Schluesselmengen und Platzhalter prueft `tests/apps/llm-lab/strings.test.ts`. */
 export const LLM_LAB_STRINGS_EN: Record<string, string> = {
   "view.title": "LLM Lab",

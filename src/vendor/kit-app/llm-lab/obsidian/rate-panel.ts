@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, setIcon, type App } from "obsidian";
 import { localTime } from "../../../kit/local-stamp";
 import { t } from "../../../kit/i18n";
@@ -24,9 +24,9 @@ export interface RatePanelHost {
    *  bewusst ab (fail-safe) und wirft nie; ohne diesen Rueckkanal waere ein gescheitertes
    *  Loeschen fuer das Panel nicht von einem erfolgreichen zu unterscheiden (Befund I4). */
   remove(trace: TraceRecord): Promise<boolean>;
-  /** Meldet jeden neu auf die Platte geschriebenen Eintrag (Abbau als Rueckgabe). Ohne ihn liest die
-   *  Ansicht nur beim Oeffnen und zeigt einen waehrenddessen eintreffenden Eintrag nie (gemessen
-   *  2026-11-12: 3 von 4 Zeilen, wenn der Tab vor dem letzten Eintrag geoeffnet wurde). */
+  /** Meldet jede Aenderung am Bestand: neuer Eintrag, geloeschter (auch ueber das CLI), Rotation
+   *  (Abbau als Rueckgabe). Ohne ihn liest die Ansicht nur beim Oeffnen: ein waehrenddessen eintreffender
+   *  Eintrag fehlt (gemessen 2026-11-12: 3 von 4 Zeilen), ein geloeschter bleibt stehen. */
   onTraceWritten?(lauscher: () => void): () => void;
 }
 

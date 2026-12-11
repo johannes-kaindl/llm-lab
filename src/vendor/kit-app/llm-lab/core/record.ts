@@ -1,8 +1,10 @@
-// vendored from obsidian-kit@0.145.0, src/apps/llm-lab/core/record.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import type { ChatMessage, TraceRecord } from "./types";
+// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/core/record.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { ChatMessage, TraceExtras, TraceParams, TraceRecord, TraceToolCall } from "./types";
 import { fnv1a32Hex } from "../../../kit/fnv1a";
+import { isRecord } from "../../../kit/is-record";
+import { redactFields, SECRET_REDACT_RULES, type Json } from "../../../kit/redact";
 
-export interface TraceInput {
+export interface TraceInput extends TraceExtras {
   id: string;
   ts: string;
   plugin: string;
@@ -34,7 +36,45 @@ function hostOf(url: string): string {
   }
 }
 
+/** `params` und `toolCalls` kommen ohne Typpruefung ueber die Plugin-Grenze: behalten wird, was als JSON bestehen kann. Was nicht
+ *  geht (Zyklus, BigInt), faellt als Feld weg, nie der ganze Record. */
+function asText(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value); // bei Funktion, Symbol und undefined kommt undefined zurueck
+  } catch {
+    return undefined;
+  }
+}
+
+/** JSON-Kopie ohne Werte unter geheim klingenden Namen (`api_key`, `Authorization`) und ohne Schluessel in Textwerten oder Feldnamen
+ *  (`sk-…`, Bearer, PEM): ein Melder, der mehr als Sampling durchreicht, legt so keinen Schluessel in die Spur. Zahlen (`max_tokens`) bleiben. */
+function paramsOf(value: unknown): TraceParams | undefined {
+  if (!isRecord(value)) return undefined;
+  const text = asText(value);
+  if (text === undefined || text === "{}") return undefined;
+  return redactFields(JSON.parse(text) as Json, { text: SECRET_REDACT_RULES }).value as TraceParams;
+}
+
+function toolCallsOf(value: unknown): TraceToolCall[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const calls = value.flatMap((entry: unknown): TraceToolCall[] => {
+    if (!isRecord(entry) || typeof entry.name !== "string") return [];
+    const args = asText(entry.arguments);
+    const result = asText(entry.result);
+    return [{
+      name: entry.name,
+      ...(args !== undefined ? { arguments: args } : {}),
+      ...(result !== undefined ? { result } : {}),
+      ...(entry.failed === true ? { failed: true } : {}),
+    }];
+  });
+  return calls.length > 0 ? calls : undefined;
+}
+
 export function buildTraceRecord(input: TraceInput): TraceRecord {
+  const params = paramsOf(input.params);
+  const toolCalls = toolCallsOf(input.toolCalls);
   return {
     id: input.id,
     ts: input.ts,
@@ -55,5 +95,7 @@ export function buildTraceRecord(input: TraceInput): TraceRecord {
     latencyMs: input.latencyMs,
     ...(input.ttftMs != null ? { ttftMs: input.ttftMs } : {}),
     ...(input.error ? { error: input.error } : {}),
+    ...(params ? { params } : {}),
+    ...(toolCalls ? { toolCalls } : {}),
   };
 }
