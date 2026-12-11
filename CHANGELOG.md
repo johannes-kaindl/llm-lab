@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-11
+
 ### Added
 
 - Recordings can include request parameters and tool calls with results (optional `params`/`toolCalls` in `log()`, masked like messages).
