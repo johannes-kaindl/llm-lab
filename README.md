@@ -115,7 +115,7 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | `llm-lab:list` | `plugin=`, `model=`, `unrated`, `limit=` (default 20, at most 200), or `errors-only` with `limit=` only | Reads: recorded calls, newest first |
 | `llm-lab:pause` | `state=on` or `state=off` (required); `dry-run` | Pauses or resumes recording for this session |
 | `llm-lab:rotate` | `dry-run` | Deletes the trace files over the age or size limit of the settings |
-| `llm-lab:delete-record` | `id=<id>` (required, as `list` shows it), `delete` (required switch that confirms); `dry-run` | Deletes one recorded call from its trace file, like the command **Delete current recording**. A rating of it stays in the dataset. An open **LLM Lab** tab shows the row until it is reloaded |
+| `llm-lab:delete-record` | `id=<id>` (required, as `list` shows it), `delete` (required switch that confirms); `dry-run` | Deletes one recorded call from its trace file, like the command **Delete current recording**. A rating of it stays in the dataset. An open **LLM Lab** tab drops the row at once |
 
 `llm-lab:list` returns header data only: id, time, calling plugin, feature, model, latency, failed, rated. It never returns messages, answers or error texts. Failed calls are listed only with `errors-only`.
 
@@ -194,6 +194,13 @@ interface LlmLabApi {
 - **`promptTemplate?: string`** — the stable part of your system prompt: the wording that identifies a prompt *version*, without retrieval context and without user input. LLM Lab hashes it into `promptTemplateHash`. Report nothing and no hash is recorded — deliberately, because a hash over a system prompt that carries per-call content groups nothing. If the reported wording is built from localized (i18n) strings, a change of Obsidian's display language changes the wording too — and with it the hash, correctly counting as a new version, since the wording did change.
 
 - **`turnId?: string`** — one id shared by every call that belongs to a single user action (for example the several model calls of one agent turn). LLM Lab passes it through unchanged so recordings can be grouped later.
+
+Two more optional fields record the request completely. They come on top of version 4: an older LLM Lab ignores them, and a caller that leaves them out stays valid.
+
+- **`params?: Record<string, unknown>`** — the request parameters you sent, under their names in the request (`temperature`, `top_p`, `max_tokens`, `chat_template_kwargs`, …). Pass sampling settings, not headers; as a safety net every value under a secret-looking name (`api_key`, `Authorization`, `…token…`) is blanked, numbers such as `max_tokens` stay.
+- **`toolCalls?: { name: string; arguments?: string; result?: string; failed?: boolean }[]`** — the tool calls of this answer together with what each tool returned.
+
+Both are stored in the trace like messages, and the key masking and the PII masking apply to them in the same way.
 
 See [`AGENTS.md`](https://github.com/johannes-kaindl/llm-lab/blob/main/AGENTS.md) for the full contract and the reasoning behind it.
 

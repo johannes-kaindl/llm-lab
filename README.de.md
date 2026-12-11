@@ -115,7 +115,7 @@ Das Plugin ergänzt die Kommandozeile von Obsidian um Befehle (sie muss in den a
 | `llm-lab:list` | `plugin=`, `model=`, `unrated`, `limit=` (Standard 20, höchstens 200), oder `errors-only` nur mit `limit=` | Liest: Aufzeichnungen, neueste zuerst |
 | `llm-lab:pause` | `state=on` oder `state=off` (Pflicht); `dry-run` | Pausiert das Mitschreiben dieser Sitzung oder setzt es fort |
 | `llm-lab:rotate` | `dry-run` | Löscht die Trace-Dateien über der Alters- oder Größengrenze der Einstellungen |
-| `llm-lab:delete-record` | `id=<id>` (Pflicht, wie `list` sie zeigt), `delete` (Pflicht-Schalter zur Bestätigung); `dry-run` | Löscht eine einzelne Aufzeichnung aus ihrer Trace-Datei, wie der Befehl **Aktuelle Aufzeichnung löschen**. Eine Bewertung dazu bleibt im Datensatz. Ein offener Tab **LLM Lab** zeigt die Zeile bis zum Neuladen |
+| `llm-lab:delete-record` | `id=<id>` (Pflicht, wie `list` sie zeigt), `delete` (Pflicht-Schalter zur Bestätigung); `dry-run` | Löscht eine einzelne Aufzeichnung aus ihrer Trace-Datei, wie der Befehl **Aktuelle Aufzeichnung löschen**. Eine Bewertung dazu bleibt im Datensatz. Ein offener Tab **LLM Lab** nimmt die Zeile sofort heraus |
 
 `llm-lab:list` liefert nur Kopfdaten: id, Zeit, aufrufendes Plugin, Feature, Modell, Latenz, fehlgeschlagen, bewertet. Nachrichten, Antworten und Fehlertexte gibt der Befehl nie aus. Fehlgeschlagene Aufrufe erscheinen nur mit `errors-only`.
 
@@ -190,6 +190,13 @@ interface LlmLabApi {
 - **`promptTemplate?: string`** — der stabile Anteil des System-Prompts: der Wortlaut, der eine Prompt-*Fassung* ausmacht, ohne Retrieval-Kontext und ohne Nutzereingabe. LLM Lab bildet daraus `promptTemplateHash`. Wer nichts meldet, bekommt keinen Hash — bewusst, denn ein Hash über einen System-Prompt mit Aufruf-Inhalt gruppiert nichts. Besteht der gemeldete Wortlaut aus übersetzten (i18n-)Bausteinen, ändert ein Wechsel der Obsidian-Oberflächensprache den Wortlaut mit — und damit auch den Hash, zu Recht als neue Fassung gezählt, denn der Wortlaut hat sich ja tatsächlich geändert.
 
 - **`turnId?: string`** — eine Kennung, die alle Aufrufe einer einzelnen Nutzerhandlung teilen (etwa die mehreren Modellaufrufe eines Agent-Zugs). LLM Lab reicht sie unverändert durch, damit sich Aufzeichnungen später gruppieren lassen.
+
+Zwei weitere, optionale Felder zeichnen die Anfrage vollständig auf. Sie kommen zu Version 4 hinzu: ein älteres LLM Lab übergeht sie, und ein Aufrufer ohne sie bleibt gültig.
+
+- **`params?: Record<string, unknown>`** — die Parameter der Anfrage unter ihren Namen in der Anfrage (`temperature`, `top_p`, `max_tokens`, `chat_template_kwargs`, …). Gemeint sind Sampling-Werte, keine Kopfzeilen; zur Sicherheit wird jeder Wert unter einem geheim klingenden Namen (`api_key`, `Authorization`, `…token…`) geschwärzt, Zahlen wie `max_tokens` bleiben.
+- **`toolCalls?: { name: string; arguments?: string; result?: string; failed?: boolean }[]`** — die Werkzeug-Aufrufe dieser Antwort samt dem, was jedes Werkzeug zurückgab.
+
+Beide liegen im Trace wie die Nachrichten, und Schlüssel- und PII-Maskierung greifen auf sie genauso.
 
 Der vollständige Vertrag und seine Begründung stehen in [`AGENTS.md`](https://github.com/johannes-kaindl/llm-lab/blob/main/AGENTS.md).
 
