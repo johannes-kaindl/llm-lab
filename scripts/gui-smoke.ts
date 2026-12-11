@@ -672,7 +672,7 @@ async function main(): Promise<void> {
     // Element-Objekte sind vom Hauptfenster aus trotzdem erreichbar — `tab.containerEl`
     // zeigt auf das andere Dokument, `app.setting.containerEl` bliebe leer.
     const deklarativ = await cdp.evaluate<{
-      da: boolean; defs?: number; uebernommen?: number; nativeZeilen?: number;
+      da: boolean; defs?: number; zeilen?: number; uebernommen?: number; nativeZeilen?: number;
       suchbegriff?: string | null;
       mbGelesen?: number; mbGespeichert?: number; ungueltigVerworfen?: boolean;
     }>(`
@@ -685,14 +685,17 @@ async function main(): Promise<void> {
       // die Einstellungs-Suche. settingItems ist der Cache, den der Host beim Registrieren
       // aus getSettingDefinitions() zieht.
       const uebernommen = Array.isArray(tab.settingItems) ? tab.settingItems.length : 0;
-      const nativeZeilen = tab.containerEl.querySelectorAll(".setting-item").length;
+      // Die Kit-Uebersicht buendelt die Zeilen in Gruppen: gezaehlt werden die Zeilen darin, ohne die Ueberschriften.
+      const flach = (liste) => liste.flatMap(d => d.type === "group" ? flach(d.items || []) : [d]);
+      const zeilen = flach(defs);
+      const nativeZeilen = tab.containerEl.querySelectorAll(".setting-item:not(.setting-item-heading)").length;
 
       // Suchbegriff aus der EIGENEN Definition ableiten, nie als feste Zeichenkette:
       // sonst misst der Punkt die UI-Sprache statt die Auffindbarkeit. Fehlt der Begriff,
       // ist das ein Defekt und kein Grund zum Ueberspringen (vault-crews 2026-08-17).
       // Nur Definitionen MIT Regler: die Hilfe-Zeile (erstes Element, render-Hatch) belegte sonst sich
       // selbst statt einer Einstellung (CORE-TEST-03).
-      const ersterName = (defs.find(d => d.control && typeof d.name === "string" && d.name.length > 3) || {}).name || null;
+      const ersterName = (zeilen.find(d => d.control && typeof d.name === "string" && d.name.length > 3) || {}).name || null;
 
       // Die MB↔Byte-Uebersetzung existiert nur im Host (getControlValue/setControlValue)
       // und in keinem vitest — die Zeile heisst "(MB)", gespeichert werden Bytes.
@@ -706,7 +709,7 @@ async function main(): Promise<void> {
       const ungueltigVerworfen =
         app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].lab.settings.keepDays > 0;
 
-      return { da: true, defs: defs.length, uebernommen, nativeZeilen,
+      return { da: true, defs: defs.length, zeilen: zeilen.length, uebernommen, nativeZeilen,
                suchbegriff: ersterName, mbGelesen, mbGespeichert, ungueltigVerworfen };
     `);
 
@@ -721,8 +724,8 @@ async function main(): Promise<void> {
       // DER Regress-Faenger: eine Zeile ohne Control ueberspringt der native Renderer
       // stillschweigend — dann stehen weniger Zeilen im Tab, als die Definitionsliste hat.
       record("Jede Definition hat eine sichtbare Zeile (keine wird still uebersprungen)",
-        deklarativ.nativeZeilen === deklarativ.defs && (deklarativ.nativeZeilen ?? 0) > 0,
-        `${deklarativ.defs} Definitionen · ${deklarativ.nativeZeilen} Zeilen`);
+        deklarativ.nativeZeilen === deklarativ.zeilen && (deklarativ.nativeZeilen ?? 0) > 0,
+        `${deklarativ.zeilen} Zeilen-Definitionen · ${deklarativ.nativeZeilen} Zeilen`);
 
       record("Die MB-Anzeige uebersetzt in beide Richtungen (angezeigt MB, gespeichert Bytes)",
         deklarativ.mbGespeichert === 3 * 1024 * 1024 && typeof deklarativ.mbGelesen === "number",
