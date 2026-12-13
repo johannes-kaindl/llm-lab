@@ -728,7 +728,7 @@ async function main(): Promise<void> {
         `${deklarativ.zeilen} Zeilen-Definitionen · ${deklarativ.nativeZeilen} Zeilen`);
 
       record("Die MB-Anzeige uebersetzt in beide Richtungen (angezeigt MB, gespeichert Bytes)",
-        deklarativ.mbGespeichert === 3 * 1024 * 1024 && typeof deklarativ.mbGelesen === "number",
+        deklarativ.mbGespeichert === 3 * 1000 * 1000 && typeof deklarativ.mbGelesen === "number",
         `gelesen ${deklarativ.mbGelesen} MB · nach setControlValue(3): ${deklarativ.mbGespeichert} Bytes`);
 
       record("Eine ungueltige Zahl wird in setControlValue verworfen",
@@ -891,7 +891,7 @@ async function main(): Promise<void> {
     const unsichtbar = hoehen.filter((h) => h <= 0).length;
     record("Bewerten-Aktionen sind sichtbar (nicht nur im DOM)",
       hoehen.length >= 3 && unsichtbar === 0,
-      hoehen.length < 3 ? `nur ${hoehen.length} Aktion(en) gefunden` : `${unsichtbar} Aktion(en) 0 Pixel hoch`);
+      `${hoehen.length} Aktion(en) gefunden (mindestens 3), davon ${unsichtbar} ohne Hoehe`);
 
     // --- 20. Empty-State bei leerem Datensatz ---------------------------------
     // Trace-Ordner komplett leeren (inkl. der erfundenen alt/uralt-Dateien aus 7./8. — die
