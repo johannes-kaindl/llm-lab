@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/core/trace-reader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/core/trace-reader.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TraceSink } from "./trace-store";
 import type { TraceRecord } from "./types";
 import { parseJsonl } from "../../../kit/jsonl";
@@ -13,11 +13,12 @@ export interface TraceFilter {
   feature?: string;
   model?: string;
   nurUnbewertete?: boolean;
-  /** Fehler-Records sind NICHT bewertbar (sie wurden nie beantwortet) und deshalb aus
-   *  jedem anderen Filter ausgeschlossen — sonst staenden sie unter "nur unbewertete"
+  /** Fehler-Records sind NICHT bewertbar (sie wurden nie beantwortet) und deshalb ohne diesen
+   *  Schalter aus jeder Liste ausgeschlossen — sonst staenden sie unter "nur unbewertete"
    *  bei jedem Durchgang wieder da. Dieser Filter macht sie fuer die Fehlersuche
    *  sichtbar; verstecken waere falsch, denn der interessante Debug-Fall ist der
-   *  gescheiterte. */
+   *  gescheiterte. `plugin`, `feature` und `model` gelten auch hier, nur `nurUnbewertete` nicht
+   *  (ein Fehler hat nie ein Urteil). */
   nurFehler?: boolean;
 }
 
@@ -38,12 +39,11 @@ export function matchRecords(
 ): TraceRecord[] {
   const out = rows.filter((r) => {
     const hatFehler = r.error !== undefined;
-    if (filter.nurFehler) return hatFehler;
-    if (hatFehler) return false;
+    if (hatFehler !== (filter.nurFehler === true)) return false;
     if (filter.plugin && r.plugin !== filter.plugin) return false;
     if (filter.feature && r.feature !== filter.feature) return false;
     if (filter.model && r.model !== filter.model) return false;
-    if (filter.nurUnbewertete && ratedIds.has(r.id)) return false;
+    if (!hatFehler && filter.nurUnbewertete && ratedIds.has(r.id)) return false;
     return true;
   });
   out.sort((a, b) => {

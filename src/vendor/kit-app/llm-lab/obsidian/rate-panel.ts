@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, setIcon, type App } from "obsidian";
 import { localTime } from "../../../kit/local-stamp";
 import { t } from "../../../kit/i18n";
@@ -115,6 +115,8 @@ export class RatePanel implements HubPanel<"rate"> {
     this.sichtbar = applyFilter(this.rows, this.filter, this.ratedIds);
     if (this.auswahl >= this.sichtbar.length) this.auswahl = Math.max(0, this.sichtbar.length - 1);
 
+    // Vor `empty()` fragen: danach ist ein Fokus, der in der Ansicht lag, auf <body> gefallen.
+    const fokusFrei = this.fokusFrei();
     this.root.empty();
     this.renderFilter();
 
@@ -134,8 +136,16 @@ export class RatePanel implements HubPanel<"rate"> {
     // Container selbst ist fokussierbar (tabindex="-1" in mount()). Gilt fuer BEIDE
     // Zweige — ein fruehes `return` im Empty-Zweig haette genau diesen Fall uebersprungen
     // (im eigenen Test aufgefallen: nach dem Bewerten des letzten unbewerteten Records
-    // wird die Liste leer).
-    this.root.focus();
+    // wird die Liste leer). Liegt der Fokus ausserhalb (Editor nebenan), bleibt er dort:
+    // auch ein Nachladen durch ein fremdes `log()` zeichnet hier neu.
+    if (fokusFrei) this.root.focus();
+  }
+
+  /** Der Fokus liegt in der Ansicht oder nirgends (<body>, etwa nach einem geschlossenen Dialog). */
+  private fokusFrei(): boolean {
+    const doc = this.root.ownerDocument;
+    const aktiv = doc?.activeElement;
+    return !aktiv || aktiv === doc.body || this.root.contains(aktiv);
   }
 
   private renderFilter(): void {

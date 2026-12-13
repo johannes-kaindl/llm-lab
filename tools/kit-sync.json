@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.152.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.124.0"
     }
   },
   "targets": [
@@ -29,7 +29,9 @@
         "num",
         "error-message",
         "is-record",
-        "cli-contract"
+        "cli-contract",
+        "visible-line",
+        "iso-date"
       ]
     },
     {
@@ -60,6 +62,9 @@
         "vault-file-sink",
         "lab-client",
         "cli-actions",
+        "plugin-dir",
+        "sidebar-view",
+        "setting-rows",
         "folder-suggest",
         "line-list-setting",
         "setting-body-host",

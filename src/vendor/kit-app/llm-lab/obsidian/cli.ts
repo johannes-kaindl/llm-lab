@@ -1,11 +1,12 @@
-// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LLM Lab am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Pause, Liste, Rotation und das Loeschen einer Aufzeichnung sind dieselben Wege wie Befehl, Ansicht und Start. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte des
  *  Plugins. Die Liste gibt nur Kopfdaten: Nachrichten, Antworten und Fehlertexte sind so vertraulich wie die Notizen, aus denen sie stammen.
  *  Bewerten ist das Urteil eines Menschen und bleibt der Ansicht vorbehalten; `log` nimmt Schluessel als Eingabe und bleibt bei der Plugin-API. */
 import type { Plugin } from "obsidian";
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
-import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
+import { CliActionError, cliNumberParam, type CliOutcome } from "../../../kit/cli-contract";
+import { visibleLine } from "../../../kit/visible-line";
 import { LLM_LAB_API_VERSION } from "../core/api";
 import type { LabSettings } from "../core/settings";
 import { LISTEN_GRENZE, matchRecords, type TraceFilter } from "../core/trace-reader";
@@ -25,11 +26,12 @@ export interface LabCliHost {
 }
 
 const DEFAULT_LIMIT = 20;
-const BYTES_PER_MB = 1024 * 1024;
+/** MB zur Basis 1000 wie die Groessenanzeige (code-kit `formatBytes`). */
+const BYTES_PER_MB = 1000 * 1000;
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
-/** Text aus einem Record kommt von fremden Plugins: eine Zeile, begrenzt; alles andere als Text ist leer. */
-const field = (value: unknown): string => (typeof value === "string" ? cliStateText(value) : "");
+/** Text aus einem Record kommt von fremden Plugins: eine Zeile ohne Steuer- und Richtungszeichen, begrenzt (mit `…`); alles andere als Text ist leer. */
+const field = (value: unknown): string => (typeof value === "string" ? visibleLine(value, 200, { ellipsis: true }) : "");
 const megabytes = (bytes: number): number => Math.round((bytes / BYTES_PER_MB) * 100) / 100;
 const recordingNow = (host: LabCliHost, paused: boolean): boolean => host.settings.enabled && !paused;
 
@@ -38,14 +40,14 @@ async function list(host: LabCliHost, call: CliCall): Promise<CliOutcome> {
   const { plugin, model } = call.values;
   const unrated = call.flags.unrated === true;
   const errorsOnly = call.flags["errors-only"] === true;
-  if (errorsOnly && (unrated || plugin !== undefined || model !== undefined)) {
-    // Der Filter der Ansicht sieht bei „nur Fehler“ nichts anderes an; still verworfen wird hier nichts.
-    throw new CliActionError("usage", "errors-only cannot be combined with plugin=, model= or unrated", "Call it with errors-only and limit= only.");
+  if (errorsOnly && unrated) {
+    // Ein gescheiterter Aufruf ist nie bewertet; still verworfen wird hier nichts.
+    throw new CliActionError("usage", "errors-only cannot be combined with unrated", "A failed call is never rated; drop one of the two.");
   }
   // Ein leerer Wert kommt durch die Pruefung des Vertrags und wuerde vom Filter uebergangen.
   const empty = plugin === "" ? "plugin" : model === "" ? "model" : null;
   if (empty !== null) throw new CliActionError("usage", `parameter "${empty}" is empty`);
-  const filter: TraceFilter = errorsOnly ? { nurFehler: true } : { plugin, model, nurUnbewertete: unrated };
+  const filter: TraceFilter = { plugin, model, nurUnbewertete: unrated, nurFehler: errorsOnly };
   const { rows, kaputt, ratedIds } = await host.recordings();
   const matches = matchRecords(rows, filter, ratedIds);
   const failed = rows.filter((r) => r.error !== undefined).length;
@@ -171,7 +173,7 @@ export function llmLabCliActions(host: LabCliHost): CliAction[] {
         { name: "plugin", value: "<id>", description: "Only calls of this plugin." },
         { name: "model", value: "<name>", description: "Only calls with this model." },
         { name: "unrated", description: "Only calls without a rating." },
-        { name: "errors-only", description: "Only failed calls; takes no other filter." },
+        { name: "errors-only", description: "Only failed calls; combines with plugin= and model=, not with unrated." },
         { name: "limit", value: "<n>", description: `At most this many calls (default ${DEFAULT_LIMIT}, at most ${LISTEN_GRENZE}).` },
       ],
       run: (call) => list(host, call),

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/core/record.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/core/record.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ChatMessage, TraceExtras, TraceParams, TraceRecord, TraceToolCall } from "./types";
 import { fnv1a32Hex } from "../../../kit/fnv1a";
 import { isRecord } from "../../../kit/is-record";

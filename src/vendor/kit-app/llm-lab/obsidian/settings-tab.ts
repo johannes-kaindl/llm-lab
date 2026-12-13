@@ -1,8 +1,10 @@
-// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, PluginSettingTab, type Plugin, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { statusBarEnabled, statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
+import { pluginDir } from "../../../kit-obsidian/plugin-dir";
 import { lineListSettingDefinition } from "../../../kit-obsidian/line-list-setting";
+import { descRow } from "../../../kit-obsidian/setting-rows";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { DEFAULT_SETTINGS, type LabSettings } from "../core/settings";
 import { parseNumeric } from "../../../kit/num";
@@ -15,7 +17,8 @@ export interface SettingsTabHost {
   setStatusBarVisible(on: boolean): Promise<void>;
 }
 
-const BYTES_PER_MB = 1024 * 1024;
+/** MB zur Basis 1000 wie die Groessenanzeige (code-kit `formatBytes`). */
+const BYTES_PER_MB = 1000 * 1000;
 
 /** Eine positive Zahl, sonst `null` — die Bedingung, unter der `keepDays`/`maxBytes`
  *  ueberhaupt sinnvoll sind (0 Tage hiesse „sofort loeschen", negativ ist unsinnig). */
@@ -47,9 +50,11 @@ export class LabSettingTab extends PluginSettingTab {
         return s.enabled;
       case "keepDays":
         return s.keepDays;
-      // Gespeichert wird in Bytes, angezeigt in MB — die Zeile heisst „(MB)".
+      // Gespeichert wird in Bytes, angezeigt in MB — die Zeile heisst „(MB)". Auf zwei Stellen wie im CLI-Status: ein vor der
+      // Umstellung auf 1000² gespeicherter Wert (20 MiB) bleibt, was er ist, und steht als 20.97 da. Die Grenze entscheidet ueber
+      // das Loeschen, deshalb wird sie nicht still umgerechnet.
       case "maxBytes":
-        return s.maxBytes / BYTES_PER_MB;
+        return Math.round((s.maxBytes / BYTES_PER_MB) * 100) / 100;
       case "strictFolderExclusion":
         return s.strictFolderExclusion;
       case "redactPiiInTrace":
@@ -76,7 +81,7 @@ export class LabSettingTab extends PluginSettingTab {
       case "maxBytes": {
         const n = positiveNumber(value);
         if (n === null) return;
-        s.maxBytes = n * BYTES_PER_MB;
+        s.maxBytes = Math.round(n * BYTES_PER_MB);
         break;
       }
       case "strictFolderExclusion":
@@ -107,12 +112,8 @@ export class LabSettingTab extends PluginSettingTab {
   private areas(): SettingsArea[] {
     const positive = (v: number): string | void =>
       positiveNumber(v) !== null ? undefined : t("settings.positiveNumber");
-    // Zeilen ohne Regler bleiben `render`-Hatches, nicht reine name/desc-Definitionen: eine Zeile ohne Control
-    // ueberspringt der native Renderer stillschweigend. (Belegt an yijing-oracle 2026-08-16.)
-    const note = (nameKey: "settings.location.name" | "settings.redactionLimits.name" | "settings.folderFilterLimits.name", desc: () => string): SettingDefinitionItem => ({
-      name: t(nameKey),
-      render: (setting) => { setting.setDesc(desc()); },
-    });
+    const note = (nameKey: "settings.location.name" | "settings.redactionLimits.name" | "settings.folderFilterLimits.name", desc: () => string): SettingDefinitionItem =>
+      descRow(t(nameKey), desc);
     return [
       {
         kind: "fach", name: t("settings.areaTrace"), desc: t("settings.areaTraceDesc"),
@@ -150,7 +151,7 @@ export class LabSettingTab extends PluginSettingTab {
           { name: t("settings.keepDays.name"), control: { type: "number", key: "keepDays", validate: positive, defaultValue: DEFAULT_SETTINGS.keepDays } },
           { name: t("settings.maxBytes.name"), control: { type: "number", key: "maxBytes", validate: positive, defaultValue: DEFAULT_SETTINGS.maxBytes / BYTES_PER_MB } },
           // Inhaltlich verbindlich: sagt, WO die Daten liegen (im Vault, Sync/Backup ist Sache der eigenen Konfiguration) — kein Nebensatz, eine eigene Zeile.
-          note("settings.location.name", () => t("settings.location.desc", this.host.plugin.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.host.plugin.manifest.id}`)),
+          note("settings.location.name", () => t("settings.location.desc", pluginDir(this.host.plugin))),
         ],
       },
       {

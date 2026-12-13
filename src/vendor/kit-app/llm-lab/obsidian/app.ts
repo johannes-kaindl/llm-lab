@@ -1,10 +1,12 @@
-// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { vaultFileSink } from "../../../kit-obsidian/vault-file-sink";
+import { pluginDir } from "../../../kit-obsidian/plugin-dir";
+import { openMainView } from "../../../kit-obsidian/sidebar-view";
 import { DEFAULT_SETTINGS, loadLabSettings, type LabSettings } from "../core/settings";
 import { TraceStore, type RotationPlan, type RotationResult } from "../core/trace-store";
 import { DatasetStore } from "../core/dataset-store";
@@ -37,7 +39,7 @@ export class LlmLabApp {
     const plugin = this.plugin;
     this.settings = loadLabSettings(await plugin.loadData());
 
-    const base = plugin.manifest.dir ?? `${plugin.app.vault.configDir}/plugins/${plugin.manifest.id}`;
+    const base = pluginDir(plugin);
     const sink = vaultFileSink(plugin.app.vault.adapter);
     this.store = new TraceStore(
       sink,
@@ -45,6 +47,8 @@ export class LlmLabApp {
       // Getter statt Snapshot: eine Aenderung an keepDays/maxBytes in den Einstellungen
       // greift damit sofort beim naechsten Rotationslauf statt erst nach einem Neustart.
       () => ({ keepDays: this.settings.keepDays, maxBytes: this.settings.maxBytes }),
+      // UTC mit Absicht (nicht `localDate`): der Dateiname gehoert zu `record.ts` (ISO, UTC); `TraceReader.dayOf` und der Folgetag-Rueckfall
+      // in `removeRecord` setzen denselben Kalender voraus, und vorhandene Dateien heissen so. Die Dateien liegen im Plugin-Ordner, niemand liest sie als Tagesnotiz.
       () => new Date().toISOString().slice(0, 10),
     );
     // Ein Rotationslauf beim Start, unabhaengig von jedem Schreibvorgang — sonst raeumt
@@ -171,16 +175,9 @@ export class LlmLabApp {
 
   /** Im HAUPTBEREICH, nicht in der Seitenleiste: bewerten heisst System-Prompt und
    *  Antwort vergleichen, und eine 300px-Sidebar macht daraus eine Lese-Roehre.
-   *  (Design 2026-09-02 §2, von Johannes am 2026-09-03 bestaetigt.) Deshalb nicht `openSidebarView`. */
+   *  (Design 2026-09-02 §2, von Johannes am 2026-09-03 bestaetigt.) Deshalb `openMainView`, nicht `openSidebarView`. */
   private async openView(): Promise<void> {
-    const workspace = this.plugin.app.workspace;
-    const vorhanden = workspace.getLeavesOfType(VIEW_TYPE_LAB)[0];
-    if (vorhanden) {
-      await workspace.revealLeaf(vorhanden);
-      return;
-    }
-    const leaf = workspace.getLeaf(true);
-    await leaf.setViewState({ type: VIEW_TYPE_LAB, active: true });
+    await openMainView(this.plugin.app.workspace, VIEW_TYPE_LAB);
   }
 
   async saveSettings(): Promise<void> {

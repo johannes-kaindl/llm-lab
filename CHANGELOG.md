@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Errors-only now combines with the plugin and model filters; background updates of the rating view no longer take the cursor out of your note; the trace size limit counts 1 MB as 1,000,000 bytes; control characters are removed from command-line listings.
+
 ## [0.15.0] — 2026-12-11
 
 ### Added

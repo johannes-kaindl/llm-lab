@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/core/trace-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/core/trace-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TraceRecord } from "./types";
 import type { SinkFile, VaultFileSink } from "../../../kit-obsidian/vault-file-sink";
 import { redactKeysInValue } from "../../../kit/redact";

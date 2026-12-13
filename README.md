@@ -112,7 +112,7 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | Command | Parameters | What it does |
 |---|---|---|
 | `llm-lab:status` | | Lists the commands and shows the state: recording, paused, the switch **Record LLM calls**, limits, and how many features and folders are excluded (not their names) |
-| `llm-lab:list` | `plugin=`, `model=`, `unrated`, `limit=` (default 20, at most 200), or `errors-only` with `limit=` only | Reads: recorded calls, newest first |
+| `llm-lab:list` | `plugin=`, `model=`, `unrated`, `errors-only` (combines with `plugin=` and `model=`, not with `unrated`), `limit=` (default 20, at most 200) | Reads: recorded calls, newest first |
 | `llm-lab:pause` | `state=on` or `state=off` (required); `dry-run` | Pauses or resumes recording for this session |
 | `llm-lab:rotate` | `dry-run` | Deletes the trace files over the age or size limit of the settings |
 | `llm-lab:delete-record` | `id=<id>` (required, as `list` shows it), `delete` (required switch that confirms); `dry-run` | Deletes one recorded call from its trace file, like the command **Delete current recording**. A rating of it stays in the dataset. An open **LLM Lab** tab drops the row at once |
@@ -146,8 +146,8 @@ $ obsidian llm-lab:rotate format=json
 A parameter that would be ignored is an error:
 
 ```text
-$ obsidian llm-lab:list errors-only plugin=probe-beta format=json
-{"contract":1,"ok":false,"command":"llm-lab:list","error":{"code":"usage","message":"errors-only cannot be combined with plugin=, model= or unrated","hint":"Call it with errors-only and limit= only."}}
+$ obsidian llm-lab:list errors-only unrated format=json
+{"contract":1,"ok":false,"command":"llm-lab:list","error":{"code":"usage","message":"errors-only cannot be combined with unrated","hint":"A failed call is never rated; drop one of the two."}}
 ```
 
 - **No notes are touched.** None of these commands creates, changes or deletes a note; `paths` is always empty. `pause` changes only the running session (not saved, it ends at the next start). `rotate` deletes files in `.obsidian/plugins/llm-lab/traces/` for good, the same ones the plugin deletes at start and after each recorded call, without asking, as in the app. The file of today and the rated dataset stay. `delete-record` removes a single recording for good and only with the switch `delete`.
@@ -162,7 +162,7 @@ $ obsidian llm-lab:list errors-only plugin=probe-beta format=json
 | **Record LLM calls** | on | Master switch. Off means no trace is ever written, regardless of what calls the API. |
 | **Status bar** | on | Shows the recording or paused state in the status bar. Turn it off if the bar gets too wide; recording is not affected. |
 | **Keep traces for (days)** | 7 | Trace files older than this are deleted on rotation. Today's file is never deleted. |
-| **Maximum trace size (MB)** | 20 | Once the kept trace files exceed this, the oldest are deleted first — today's file is exempt. |
+| **Maximum trace size (MB)** | 20 | Once the kept trace files exceed this, the oldest are deleted first — today's file is exempt. 1 MB is 1,000,000 bytes. |
 | **Never record these features** | `settings-probe` | One feature key per line. A calling plugin's own connectivity probes are the typical entry — traffic that is not a real interaction. |
 | **Never record notes from these folders** | *(empty)* | One folder path per line, subfolders included. A call that drew on a note from one of them is never written. Only applies to calls whose plugin reports which notes went into them. |
 | **Strict folder exclusion** | on | On: a single excluded note prevents the whole call from being recorded. Off: the call is only skipped when every note involved is excluded. |

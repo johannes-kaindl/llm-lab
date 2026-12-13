@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { filesystemPath, isInFolder } from "../../../kit/folder-scope";
 import { mergeSettings } from "../../../kit/settings";
 
@@ -26,7 +26,7 @@ export interface LabSettings {
 export const DEFAULT_SETTINGS: LabSettings = {
   enabled: true,
   keepDays: 7,
-  maxBytes: 20 * 1024 * 1024,
+  maxBytes: 20 * 1000 * 1000,
   excludedFeatures: ["settings-probe"],
   customPiiTerms: [],
   redactPiiInTrace: false,
@@ -39,6 +39,8 @@ export const DEFAULT_SETTINGS: LabSettings = {
  *  startet an, ein gespeichertes `false` bleibt aus); `showStatusBar` gilt nur als Boolean. */
 export function loadLabSettings(raw: unknown): LabSettings {
   const merged = mergeSettings(DEFAULT_SETTINGS, raw);
+  // Die frühere Vorgabe (20 MiB) stünde im MB-Feld als 20.97: nur genau dieser unberührte Wert wird zur neuen Vorgabe, jeder andere bleibt.
+  if (merged.maxBytes === 20 * 1024 * 1024) merged.maxBytes = DEFAULT_SETTINGS.maxBytes;
   return { ...merged, showStatusBar: typeof merged.showStatusBar === "boolean" ? merged.showStatusBar : DEFAULT_SETTINGS.showStatusBar };
 }
 

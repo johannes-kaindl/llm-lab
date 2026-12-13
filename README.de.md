@@ -112,7 +112,7 @@ Das Plugin ergänzt die Kommandozeile von Obsidian um Befehle (sie muss in den a
 | Befehl | Parameter | Was er tut |
 |---|---|---|
 | `llm-lab:status` | | Nennt die Befehle und zeigt den Zustand: ob mitgeschrieben wird, Pause, den Schalter **LLM-Aufrufe mitschreiben**, Grenzen und die Zahl ausgeschlossener Features und Ordner (nicht ihre Namen) |
-| `llm-lab:list` | `plugin=`, `model=`, `unrated`, `limit=` (Standard 20, höchstens 200), oder `errors-only` nur mit `limit=` | Liest: Aufzeichnungen, neueste zuerst |
+| `llm-lab:list` | `plugin=`, `model=`, `unrated`, `errors-only` (geht zusammen mit `plugin=` und `model=`, nicht mit `unrated`), `limit=` (Standard 20, höchstens 200) | Liest: Aufzeichnungen, neueste zuerst |
 | `llm-lab:pause` | `state=on` oder `state=off` (Pflicht); `dry-run` | Pausiert das Mitschreiben dieser Sitzung oder setzt es fort |
 | `llm-lab:rotate` | `dry-run` | Löscht die Trace-Dateien über der Alters- oder Größengrenze der Einstellungen |
 | `llm-lab:delete-record` | `id=<id>` (Pflicht, wie `list` sie zeigt), `delete` (Pflicht-Schalter zur Bestätigung); `dry-run` | Löscht eine einzelne Aufzeichnung aus ihrer Trace-Datei, wie der Befehl **Aktuelle Aufzeichnung löschen**. Eine Bewertung dazu bleibt im Datensatz. Ein offener Tab **LLM Lab** nimmt die Zeile sofort heraus |
@@ -146,8 +146,8 @@ $ obsidian llm-lab:rotate format=json
 Ein Parameter, der übergangen würde, ist ein Fehler:
 
 ```text
-$ obsidian llm-lab:list errors-only plugin=probe-beta format=json
-{"contract":1,"ok":false,"command":"llm-lab:list","error":{"code":"usage","message":"errors-only cannot be combined with plugin=, model= or unrated","hint":"Call it with errors-only and limit= only."}}
+$ obsidian llm-lab:list errors-only unrated format=json
+{"contract":1,"ok":false,"command":"llm-lab:list","error":{"code":"usage","message":"errors-only cannot be combined with unrated","hint":"A failed call is never rated; drop one of the two."}}
 ```
 
 - **Notizen bleiben unberührt.** Kein Befehl legt eine Notiz an, ändert oder löscht eine; `paths` ist immer leer. `pause` ändert nur die laufende Sitzung (nicht gespeichert, endet beim nächsten Start). `rotate` löscht Dateien in `.obsidian/plugins/llm-lab/traces/` endgültig, dieselben, die das Plugin beim Start und nach jedem Eintrag ohne Rückfrage löscht. Die Datei von heute und der bewertete Datensatz bleiben. `delete-record` entfernt eine einzelne Aufzeichnung endgültig und nur mit dem Schalter `delete`.
@@ -162,7 +162,7 @@ $ obsidian llm-lab:list errors-only plugin=probe-beta format=json
 | **LLM-Aufrufe mitschreiben** | an | Hauptschalter. Aus wird kein Trace geschrieben, egal wer die API aufruft. |
 | **Statusleiste** | an | Zeigt „schreibt mit“ oder „pausiert“ in der Statusleiste. Ausschalten, wenn die Leiste zu breit wird; das Mitschreiben bleibt davon unberührt. |
 | **Traces aufbewahren (Tage)** | 7 | Ältere Trace-Dateien werden bei der Rotation gelöscht. Die heutige Datei nie. |
-| **Maximale Trace-Größe (MB)** | 20 | Überschreiten die aufbewahrten Dateien diese Grenze, werden die ältesten zuerst gelöscht — die heutige ist ausgenommen. |
+| **Maximale Trace-Größe (MB)** | 20 | Überschreiten die aufbewahrten Dateien diese Grenze, werden die ältesten zuerst gelöscht — die heutige ist ausgenommen. 1 MB sind 1 000 000 Bytes. |
 | **Diese Features nie mitschreiben** | `settings-probe` | Eine Feature-Kennung je Zeile. Der typische Fall sind die Verbindungstests eines aufrufenden Plugins — Verkehr, der keine echte Interaktion ist. |
 | **Notizen aus diesen Ordnern nie mitschreiben** | *(leer)* | Ein Ordnerpfad je Zeile, Unterordner zählen mit. Ein Aufruf, in den eine Notiz daraus eingeflossen ist, wird nicht geschrieben. Greift nur bei Aufrufen, deren Plugin die beteiligten Notizen meldet. |
 | **Strenger Ordner-Ausschluss** | an | An: eine einzige ausgeschlossene Notiz verhindert den ganzen Aufruf. Aus: der Aufruf entfällt nur, wenn ALLE beteiligten Notizen ausgeschlossen sind. |
