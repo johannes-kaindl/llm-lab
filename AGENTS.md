@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe [`../../workspace/_docs/CONVENTIONS.md`](../../workspace/_docs/CONVENTIONS.md) (maintainer-lokal, im Klon ggf. nicht vorhanden — dann ignorieren).
+Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe [`../../../workspace/_docs/CONVENTIONS.md`](../../../workspace/_docs/CONVENTIONS.md) (maintainer-lokal, im Klon ggf. nicht vorhanden — dann ignorieren).
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
@@ -51,7 +51,7 @@ OBSIDIAN_PLUGIN_DIR=… npm run deploy   # build + main.js/manifest.json/styles.
 STAGING_VAULTS_DIR=… npm run smoke:gui -- --setup         # Prüf-Vault aus docs/images/fixture/ bauen
 STAGING_VAULTS_DIR=… npm run smoke:gui -- --port <port> --vault llm-lab   # GUI-Smoke gegen eine Zweitinstanz (Rezept im Kopf von scripts/gui-smoke.ts)
 npm run smoke:e2e -- --port <port>   # Prüfpunkte über die echte Plugin-Grenze (setzt vault-rag UND llm-lab installiert voraus — nicht Teil von gate/smoke:gui)
-npm run version-bump / preflight / release   # delegieren ans zentrale ../tools/release/ (Dach)
+npm run version-bump / preflight / release   # delegieren ans zentrale ../../tools/release/ (Dach)
 ```
 
 ## Conventions
@@ -59,7 +59,7 @@ npm run version-bump / preflight / release   # delegieren ans zentrale ../tools/
 - **TS strict + `noImplicitAny`** — keine `any`-Casts für neue Typen.
 - **TDD** (`superpowers:test-driven-development`): der reine Kern wird test-first gebaut, im Kit.
 - **Tests:** vitest, Node-Umgebung. Im Plugin liegen nur Verdrahtung (`tests/main.test.ts`, mit CSS-Wächter) und Manifest; die Fachtests liegen im Kit. Nach jeder Änderung müssen alle Tests grün bleiben.
-- **GUI-Smoke (CORE-TEST-02 b):** `scripts/gui-smoke.ts` prüft gegen ein **laufendes** Obsidian, was gegen einen Mock strukturell nicht prüfbar ist — allen voran den Datei-Weg (`vault-file-sink.ts` im Kit) und die Rotation, die daran hängt, dass `adapter.stat()` unter `.obsidian/` eine Größe liefert. Prüfpunkte, Aufruf und Durchlauf-Vermerke stehen in `docs/SMOKE.md`; die CDP-Brücke kommt zentral aus `../tools/obsidian-cdp/` und wird importiert, nie vendored. Wer `vault-file-sink.ts`, `rotation.ts`, die Statusleiste in `app.ts` oder die Zeilen-Reihenfolge im Settings-Tab anfasst (alles im Kit), fährt ihn nach dem Neu-Vendoring — dort misst keine vitest-Suite mit. Der Treiber prüft zuerst, ob er den eigenen Stand misst (Hash über drei Dateien plus `requireEigenerBuild`, gemessen am Pfad der laufenden Instanz): `docs/SMOKE.md`.
+- **GUI-Smoke (CORE-TEST-02 b):** `scripts/gui-smoke.ts` prüft gegen ein **laufendes** Obsidian, was gegen einen Mock strukturell nicht prüfbar ist — allen voran den Datei-Weg (`vault-file-sink.ts` im Kit) und die Rotation, die daran hängt, dass `adapter.stat()` unter `.obsidian/` eine Größe liefert. Prüfpunkte, Aufruf und Durchlauf-Vermerke stehen in `docs/SMOKE.md`; die CDP-Brücke kommt zentral aus `../../tools/obsidian-cdp/` und wird importiert, nie vendored. Wer `vault-file-sink.ts`, `rotation.ts`, die Statusleiste in `app.ts` oder die Zeilen-Reihenfolge im Settings-Tab anfasst (alles im Kit), fährt ihn nach dem Neu-Vendoring — dort misst keine vitest-Suite mit. Der Treiber prüft zuerst, ob er den eigenen Stand misst (Hash über drei Dateien plus `requireEigenerBuild`, gemessen am Pfad der laufenden Instanz): `docs/SMOKE.md`.
 - **i18n:** nutzersichtbare Strings via `t()` (code-kit `i18n`), EN kanonisch + DE, in `strings.ts` der App. **Nie ein `t()`-Aufruf auf Modul-Ebene oder in einem Klassenfeld** — `setLang()` läuft in `onload`, nach der Modul-Auswertung; ein `t()` davor friert die Sprache still auf den Default ein. `tests/apps/llm-lab/strings.test.ts` im Kit ist der (verbreiterte) Wächter dafür.
 - **Commits:** Conventional Commits, deutsche Beschreibung erlaubt. **Nur berührte Dateien stagen — nie `git add -A`.** Trailer bei substanziellem AI-Beitrag: `Co-Authored-By: <Modell> <noreply@anthropic.com>`.
 - **Nie absolute Pfade außerhalb des Repos in Repo-Dateien** — Platzhalter (`$VAULT/…`) verwenden.
@@ -76,11 +76,11 @@ npm run version-bump / preflight / release   # delegieren ans zentrale ../tools/
 - Bevor du den Settings-Tab änderst: `.claude/rules/settings-tab.md`.
 - Vor Änderungen an Datenmodell oder Modul-Layout: `docs/internal/architecture.md`.
 - Bevor du eine Altentscheidung übernimmst (apiVersion-Bumps, Kit-Verhältnis, UI-Umfang): `docs/internal/decisions.md`.
-- Vor einem GUI-Smoke oder einem Lauf gegen ein Fenster: `docs/SMOKE.md`; Obsidian-Instanz, Lock, Treiber und Staging-Vaults stehen als Pfadregeln im Dach unter `../.claude/rules/`.
+- Vor einem GUI-Smoke oder einem Lauf gegen ein Fenster: `docs/SMOKE.md`; Obsidian-Instanz, Lock, Treiber und Staging-Vaults stehen als Pfadregeln im Dach unter `../../.claude/rules/`.
 
 ## Memory
 
-- **Cockpit:** `$VAULT/25_Coding/llm-lab/` (Stand, Tasks, Session-Log — mnemetisches Substrat/SSOT). **SDD-Artefakte (Spec/Plan) liegen dort unter `_SDD/`, nicht im Repo** (CORE-META-14) — das Repo behält die verdichtete Design-Essenz in `docs/internal/` und im CHANGELOG.
+- **Cockpit:** `$VAULT/25_Coding/obsidian-plugins/llm-lab/` (Stand, Tasks, Session-Log — mnemetisches Substrat/SSOT). **SDD-Artefakte (Spec/Plan) liegen dort unter `_SDD/`, nicht im Repo** (CORE-META-14) — das Repo behält die verdichtete Design-Essenz in `docs/internal/` und im CHANGELOG.
 
 ## Abweichungen von der Leitkonvention
 

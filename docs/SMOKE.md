@@ -11,7 +11,7 @@ Der Treiber spielt dabei den **Konsumenten selbst** (`api.log(...)` aus dem Rend
 Der Treiber läuft gegen eine **Zweitinstanz** mit eigenem Profil und eigenem Port; die reguläre Instanz (9222) wird nie angefasst und nie beendet. `--port` ist Pflicht. Vertrauensdialog und Restricted Mode eines frischen Profils erledigt `bereiteInstanzVor` aus der zentralen Brücke.
 
 ```bash
-export STAGING_VAULTS_DIR=<verzeichnis ausserhalb der Repos>   # Ort: ../../AGENTS.md
+export STAGING_VAULTS_DIR=<verzeichnis ausserhalb der Repos>   # Ort: ../../../AGENTS.md
 npm run build && npm run smoke:gui -- --setup                   # Aufnahme-Vault aus docs/images/fixture/ bauen
 
 UD=/tmp/obs-test-llm-lab; mkdir -p "$UD"
