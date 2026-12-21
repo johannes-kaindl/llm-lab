@@ -27,7 +27,7 @@
  *
  * Durchlauf-Vermerke: `docs/SMOKE.md` § Ende-zu-Ende ueber die Plugin-Grenze.
  */
-import { Cdp, beimAbbruch, installiereAbbruch, pollUntil } from "../../../tools/obsidian-cdp/cdp.js";
+import { Cdp, beimAbbruch, installiereAbbruch, pollUntil } from "../../tools/obsidian-cdp/cdp.js";
 // Die Version kommt aus der Quelle, nicht als eigene Zahl (Befund I5 in gui-smoke.ts).
 import { LLM_LAB_API_VERSION } from "../src/vendor/kit-app/llm-lab/core/api.js";
 
