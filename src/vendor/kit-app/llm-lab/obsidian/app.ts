@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";
@@ -32,6 +32,8 @@ export class LlmLabApp {
   private store!: TraceStore;
   private dataset!: DatasetStore;
   private reader!: TraceReader;
+
+  private settingTab: LabSettingTab | null = null;
 
   constructor(readonly plugin: Plugin) {}
 
@@ -82,7 +84,8 @@ export class LlmLabApp {
       callback: () => { this.setPaused(!this.paused); },
     });
 
-    plugin.addSettingTab(new LabSettingTab(plugin.app, this));
+    this.settingTab = new LabSettingTab(plugin.app, this);
+    plugin.addSettingTab(this.settingTab);
 
     // Factory statt geteilter Instanz (Befund I2): registerView() wird von Obsidian fuer
     // JEDE Leaf des Typs neu aufgerufen (Layout-Wiederherstellung, Split, "in neues Fenster
@@ -178,6 +181,13 @@ export class LlmLabApp {
    *  (Design 2026-09-02 §2, von Johannes am 2026-09-03 bestaetigt.) Deshalb `openMainView`, nicht `openSidebarView`. */
   private async openView(): Promise<void> {
     await openMainView(this.plugin.app.workspace, VIEW_TYPE_LAB);
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start; abhängige Zustände und der Einstellungs-Tab ziehen nach. */
+  reloadSettings(data: Record<string, unknown>): void {
+    Object.assign(this.settings, loadLabSettings(data));
+    this.statusItem.setVisible(statusBarEnabled(this.settings.showStatusBar));
+    this.settingTab?.update();
   }
 
   async saveSettings(): Promise<void> {

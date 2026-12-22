@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von LLM Lab (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). Die Schluesselmengen und Platzhalter prueft `tests/apps/llm-lab/strings.test.ts`. */
 export const LLM_LAB_STRINGS_EN: Record<string, string> = {
-  "view.title": "LLM Lab",
+  "view.title": "Recordings",
   "view.tab.rate": "Rate",
   "view.tab.stats": "Statistics",
   "view.tab.export": "Export",
@@ -47,6 +47,9 @@ export const LLM_LAB_STRINGS_EN: Record<string, string> = {
   "rate.errorNotRateable": "This call failed, so there is no answer to judge. Errors are kept for debugging, not for the dataset.",
   "rate.rateFailed": "Rating could not be saved. Please try again.",
   "rate.deleteFailed": "Recording could not be deleted. Please try again.",
+  "rate.params": "Request parameters",
+  "rate.toolCalls": "Tool calls ({0})",
+  "rate.toolFailed": "{0} (failed)",
   "rate.broken": "{0} unreadable lines skipped.",
   "rate.count": "{0} of {1} recordings shown.",
   "status.recording": "Lab: recording",
@@ -67,7 +70,7 @@ export const LLM_LAB_STRINGS_EN: Record<string, string> = {
 };
 
 export const LLM_LAB_STRINGS_DE: Record<string, string> = {
-  "view.title": "LLM Lab",
+  "view.title": "Aufzeichnungen",
   "view.tab.rate": "Bewerten",
   "view.tab.stats": "Statistik",
   "view.tab.export": "Export",
@@ -113,6 +116,9 @@ export const LLM_LAB_STRINGS_DE: Record<string, string> = {
   "rate.errorNotRateable": "Dieser Aufruf ist gescheitert, es gibt also keine Antwort zu beurteilen. Fehler werden zur Fehlersuche aufbewahrt, nicht für den Datensatz.",
   "rate.rateFailed": "Die Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen.",
   "rate.deleteFailed": "Die Aufzeichnung konnte nicht gelöscht werden. Bitte erneut versuchen.",
+  "rate.params": "Anfrage-Parameter",
+  "rate.toolCalls": "Werkzeug-Aufrufe ({0})",
+  "rate.toolFailed": "{0} (gescheitert)",
   "rate.broken": "{0} unlesbare Zeilen übersprungen.",
   "rate.count": "{0} von {1} Aufzeichnungen gezeigt.",
   "status.recording": "Lab: schreibt mit",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, setIcon, type App } from "obsidian";
 import { localTime } from "../../../kit/local-stamp";
 import { t } from "../../../kit/i18n";
@@ -220,6 +220,33 @@ export class RatePanel implements HubPanel<"rate"> {
     if (r.promptTemplateHash) meta.push(`#${r.promptTemplateHash}`);
     if (r.turnId) meta.push(`turn ${r.turnId}`);
     d.createDiv({ cls: "llm-lab-zeile-meta", text: meta.join(" · ") });
+    this.renderExtras(d, r);
+  }
+
+  /** Was der Melder ueber Anfrage und Werkzeuge mitgeschickt hat: eingeklappt, damit die Antwort vorn bleibt. */
+  private renderExtras(d: HTMLElement, r: TraceRecord): void {
+    const abschnitt = (titel: string): HTMLElement => {
+      const det = d.createEl("details", { cls: "llm-lab-extras" });
+      det.createEl("summary", { text: titel });
+      return det;
+    };
+
+    const params = Object.entries(r.params ?? {});
+    if (params.length > 0) {
+      const zeilen = params.map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`);
+      abschnitt(t("rate.params")).createDiv({ cls: "llm-lab-inhalt", text: zeilen.join("\n") });
+    }
+
+    const aufrufe = r.toolCalls ?? [];
+    if (aufrufe.length === 0) return;
+    const liste = abschnitt(t("rate.toolCalls", aufrufe.length));
+    for (const c of aufrufe) {
+      const block = liste.createDiv({ cls: "llm-lab-nachricht" });
+      // Scheitern steht als Text da, nicht nur als Farbe (WCAG 1.4.1).
+      block.createDiv({ cls: "llm-lab-rolle", text: c.failed ? t("rate.toolFailed", c.name) : c.name });
+      if (c.arguments) block.createDiv({ cls: "llm-lab-inhalt", text: c.arguments });
+      if (c.result !== undefined) block.createDiv({ cls: "llm-lab-inhalt llm-lab-ergebnis", text: c.result });
+    }
   }
 
   private renderFuss(): void {

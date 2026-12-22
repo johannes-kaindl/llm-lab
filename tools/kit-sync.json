@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.152.0"
+      "ref": "0.161.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.131.0"
     }
   },
   "targets": [
@@ -31,7 +31,13 @@
         "is-record",
         "cli-contract",
         "visible-line",
-        "iso-date"
+        "iso-date",
+        "filename-template",
+        "frontmatter-field",
+        "list-summary",
+        "string-list",
+        "timeout",
+        "validate-input"
       ]
     },
     {
@@ -39,7 +45,9 @@
       "source": "obsidian-kit",
       "from": "src/pure",
       "modules": [
-        "vault-path"
+        "vault-path",
+        "output-target",
+        "shared-settings"
       ],
       "rewrite": [
         [
@@ -71,7 +79,10 @@
         "setting-status",
         "settings-overview",
         "settings_walker",
-        "status-indicator"
+        "status-indicator",
+        "external-settings",
+        "plugin-api",
+        "shared-settings"
       ],
       "rewrite": [
         [

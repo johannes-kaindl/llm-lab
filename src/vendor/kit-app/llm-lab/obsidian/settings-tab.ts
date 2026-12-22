@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, PluginSettingTab, type Plugin, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { statusBarEnabled, statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
@@ -6,7 +6,7 @@ import { pluginDir } from "../../../kit-obsidian/plugin-dir";
 import { lineListSettingDefinition } from "../../../kit-obsidian/line-list-setting";
 import { descRow } from "../../../kit-obsidian/setting-rows";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
-import { DEFAULT_SETTINGS, type LabSettings } from "../core/settings";
+import { BYTES_PER_MB, DEFAULT_SETTINGS, type LabSettings } from "../core/settings";
 import { parseNumeric } from "../../../kit/num";
 
 /** Was der Tab vom Ablauf braucht (`LlmLabApp` erfuellt es). */
@@ -16,9 +16,6 @@ export interface SettingsTabHost {
   saveSettings(): Promise<void>;
   setStatusBarVisible(on: boolean): Promise<void>;
 }
-
-/** MB zur Basis 1000 wie die Groessenanzeige (code-kit `formatBytes`). */
-const BYTES_PER_MB = 1000 * 1000;
 
 /** Eine positive Zahl, sonst `null` — die Bedingung, unter der `keepDays`/`maxBytes`
  *  ueberhaupt sinnvoll sind (0 Tage hiesse „sofort loeschen", negativ ist unsinnig). */

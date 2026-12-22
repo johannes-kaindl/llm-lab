@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { filesystemPath, isInFolder } from "../../../kit/folder-scope";
 import { mergeSettings } from "../../../kit/settings";
 
@@ -23,10 +23,13 @@ export interface LabSettings {
   showStatusBar: boolean;
 }
 
+/** MB zur Basis 1000 wie die Groessenanzeige (code-kit `formatBytes`): die eine Stelle fuer Einstellungen und CLI. */
+export const BYTES_PER_MB = 1000 * 1000;
+
 export const DEFAULT_SETTINGS: LabSettings = {
   enabled: true,
   keepDays: 7,
-  maxBytes: 20 * 1000 * 1000,
+  maxBytes: 20 * BYTES_PER_MB,
   excludedFeatures: ["settings-probe"],
   customPiiTerms: [],
   redactPiiInTrace: false,
