@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-22
+
 ### Added
 
 - The detail view now shows the request parameters and the model's tool calls with their results.
