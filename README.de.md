@@ -2,7 +2,7 @@
 
 **Zeichnet jeden lokalen LLM-Aufruf deiner Obsidian-Plugins auf, damit die guten Antworten bewertet und zu Auswertungs- oder Fine-Tuning-Material werden können.**
 
-[![Lizenz: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/llm-lab/blob/main/LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/llm-lab/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/llm-lab?label=release)](https://github.com/johannes-kaindl/llm-lab/releases) ![Plattform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20·%20desktop%20%26%20mobile-7c3aed)
+[![Lizenz: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/llm-lab/blob/main/LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/llm-lab/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/llm-lab?label=release)](https://github.com/johannes-kaindl/llm-lab/releases) ![Plattform](https://img.shields.io/badge/platform-Obsidian%201.16.2%2B%20·%20desktop%20%26%20mobile-7c3aed)
 
 > Englisch ist die kanonische Fassung: [README.md](https://github.com/johannes-kaindl/llm-lab/blob/main/README.md).
 
@@ -59,7 +59,7 @@ Enthält ein Gespräch so etwas — und ein System-Prompt oder ein aus deinen ei
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1 oder neuer.** Desktop und mobil — LLM Lab fasst keine Node-API an und ist nicht als desktop-only markiert.
+- **Obsidian 1.16.2 oder neuer.** Desktop und mobil — LLM Lab fasst keine Node-API an und ist nicht als desktop-only markiert.
 - **Mindestens ein anderes Plugin, das die API aufruft.** Für sich allein zeichnet LLM Lab nichts auf; es ist Infrastruktur für Plugin-Autoren. Erster Konsument ist [vault-rag](https://github.com/johannes-kaindl/vault-rag).
 - **Kein Netzzugang, kein Konto, kein Modell.** Es muss nichts weiter installiert oder erreichbar sein — nicht einmal das LLM, mit dem deine anderen Plugins sprechen, denn LLM Lab spricht selbst nie mit ihm.
 
@@ -107,7 +107,7 @@ Das Plugin auszuschalten — oder zu entfernen — beendet die Aufzeichnung in d
 
 ## Kommandozeile
 
-Das Plugin ergänzt die Kommandozeile von Obsidian um Befehle (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.15.1). Aufruf als `obsidian <befehl>`; die Befehle arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl (sonst lautet die Antwort `Error: Command … not found`). Für Skripte gibt es `format=json`. Der Exit-Code von `obsidian` ist auch bei Fehlern 0: Ein Fehler ist eine Zeile `Error: …` auf der Standardausgabe bzw. `"ok": false` in der JSON-Antwort.
+Das Plugin ergänzt die Kommandozeile von Obsidian um Befehle (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.16.2). Aufruf als `obsidian <befehl>`; die Befehle arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl (sonst lautet die Antwort `Error: Command … not found`). Für Skripte gibt es `format=json`. Der Exit-Code von `obsidian` ist auch bei Fehlern 0: Ein Fehler ist eine Zeile `Error: …` auf der Standardausgabe bzw. `"ok": false` in der JSON-Antwort.
 
 | Befehl | Parameter | Was er tut |
 |---|---|---|
