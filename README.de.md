@@ -17,18 +17,30 @@ const lab = app.plugins.plugins["llm-lab"]?.api;
 lab?.log({ plugin: "vault-retrieval", feature: "chat", model, endpointUrl, messages, content, latencyMs, /* … */ });
 ```
 
-Dieser eine Aufruf schreibt eine Zeile in ein rotierendes, nur anhängendes Protokoll — das verwendete Modell, die vollständige Nachrichtenliste, die Antwort, die Zeiten und ob der Aufruf fehlschlug oder an einer Token-Grenze abgeschnitten wurde. Mehr passiert von selbst nicht: LLM Lab ruft kein Modell auf, spricht nicht mit dem Netz und liest oder schreibt nichts in deinen Notizen.
+Dieser eine Aufruf schreibt eine Zeile in ein rotierendes, nur anhängendes Protokoll — das verwendete Modell, die vollständige Nachrichtenliste, die Antwort, die Zeiten und ob der Aufruf fehlschlug oder an einer Token-Grenze abgeschnitten wurde. Mehr passiert von selbst nicht: LLM Lab sendet von sich aus nichts und liest oder schreibt nichts in deinen Notizen. Die eine Ausnahme von „es wird nichts gesendet“ ist der Reiter **Vergleichen**: Er ist ab Werk aus und sendet nur, wenn du seinen Knopf drückst (siehe [Zwei Prompts vergleichen](#zwei-prompts-vergleichen)).
 
 ## Was es **nicht** tut
 
-- **Es ist kein LLM-Client.** Es schickt nie eine Anfrage an ein Modell oder einen Endpunkt — es zeichnet nur auf, was ein *anderes* Plugin bereits gesendet und empfangen hat.
-- **Es arbeitet nicht allein.** LLM Lab zu installieren, ohne dass ein anderes Plugin seine API aufruft, zeichnet überhaupt nichts auf. Es ist Infrastruktur für Plugin-Autoren, kein eigenständiges Feature für Endnutzer.
+- **Es sendet von sich aus nichts.** Es zeichnet auf, was ein *anderes* Plugin bereits gesendet und empfangen hat. Nur der Reiter „Vergleichen“ (ab Werk aus) sendet Anfragen, und nur auf Knopfdruck.
+- **Es zeichnet nicht von selbst auf.** LLM Lab zu installieren, ohne dass ein anderes Plugin seine API aufruft, zeichnet überhaupt nichts auf. Der Reiter „Vergleichen“ geht auch mit Testfragen, die du selbst schreibst.
 - **Es ist kein Datensatz-Browser und kein Export-Werkzeug.** Aufzeichnungen bewertest du in der Ansicht **LLM Lab**; die Bewertungen sammelt `dataset.jsonl`. Statistik und Export-Dialog sind noch nicht gebaut — was kommt, steht im Changelog.
 - **Es findet nicht alles Sensible.** Siehe den Abschnitt unten — das ist die eine Stelle in dieser README, die nicht weich sein darf.
 
+## Zwei Prompts vergleichen
+
+Schalte in den Einstellungen **Reiter „Vergleichen“** ein und wähle dort Endpunkt und Modell. Im Reiter nimmst du einen System-Prompt, änderst ihn und siehst, ob die Änderung hilft:
+
+1. Wähle eine Funktion (aus deinen Aufzeichnungen) oder einen eigenen Prompt und bearbeite die geänderte Fassung; die Unterschiede sind markiert.
+2. Hake bis zu zehn Testfälle an: Aufzeichnungen oder selbst geschriebene Fragen. Sie bleiben im Testsatz, auch wenn die Aufzeichnung abgelaufen ist, bis du sie entfernst.
+3. Drücke **Vergleichen**. Ein Dialog nennt, wie viele Anfragen wohin gehen (jeder Testfall wird zweimal gesendet). Wurde eine Aufzeichnung gegen einen anderen Rechner gemacht, nennt ein zweiter Dialog beide Adressen.
+4. Beurteile jedes Antwortpaar blind (links, gleich, rechts) und drücke **Auflösen**. Klar besser heißt ein Prompt erst ab p < 0,05 im zweiseitigen Vorzeichentest (bei zehn Vergleichen neun zu eins), sonst steht „unentschieden“ da.
+5. **Kopieren** legt einen Prompt in die Zwischenablage. LLM Lab ändert nie die Einstellungen eines anderen Plugins.
+
+Anfragen mit Werkzeug-Aufrufen werden nicht angeboten. Stoppen, Schließen der Ansicht oder Entladen bricht den Lauf ab (bei der Ersatzverbindung, die manche Server brauchen, kann eine bereits abgeschickte Anfrage auf dem Server zu Ende laufen).
+
 ## Funktionsweise
 
-**Was aufgezeichnet wird, und wo.** Jeder Trace landet als eine JSON-Zeile in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — im Klartext, innerhalb des Vaults, in dem das aufzeichnende Plugin installiert ist. Es gibt keine separate Datenbank, kein Cache-Verzeichnis außerhalb des Vaults und keinen Netz-Endpunkt, an den etwas gemeldet wird.
+**Was aufgezeichnet wird, und wo.** Jeder Trace landet als eine JSON-Zeile in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — im Klartext, innerhalb des Vaults, in dem das aufzeichnende Plugin installiert ist. Es gibt keine separate Datenbank, kein Cache-Verzeichnis außerhalb des Vaults und keinen Netz-Endpunkt, an den etwas gemeldet wird. Mit eingeschaltetem „Vergleichen“ liegen im selben Ordner auch `prompts.jsonl` (jede Prompt-Fassung einmal, maskiert wie die Traces, entfernt mit ihrer letzten Aufzeichnung) und `testset.jsonl` (deine Testfälle, bis du sie oder ihre Aufzeichnung löschst).
 
 Daraus folgt unmittelbar: **ob dieser Ordner gesynct oder gesichert wird, entscheidet allein die Konfiguration deines Vaults, nicht LLM Lab.** Spiegelt dein Sync-Setup `.obsidian/plugins/` (oder sicherst du den ganzen Vault), wandern die Trace-Dateien dorthin, wohin dieses Setup ohnehin alles schickt. LLM Lab fügt keinen Sync-Mechanismus hinzu — und nimmt sich von deinem bestehenden auch nicht aus.
 
@@ -61,7 +73,7 @@ Enthält ein Gespräch so etwas — und ein System-Prompt oder ein aus deinen ei
 
 - **Obsidian 1.16.2 oder neuer.** Desktop und mobil — LLM Lab fasst keine Node-API an und ist nicht als desktop-only markiert.
 - **Mindestens ein anderes Plugin, das die API aufruft.** Für sich allein zeichnet LLM Lab nichts auf; es ist Infrastruktur für Plugin-Autoren. Erster Konsument ist [vault-rag](https://github.com/johannes-kaindl/vault-rag).
-- **Kein Netzzugang, kein Konto, kein Modell.** Es muss nichts weiter installiert oder erreichbar sein — nicht einmal das LLM, mit dem deine anderen Plugins sprechen, denn LLM Lab spricht selbst nie mit ihm.
+- **Zum Aufzeichnen: kein Netzzugang, kein Konto, kein Modell.** Nur der optionale Reiter „Vergleichen“ braucht einen erreichbaren Chat-Endpunkt (vom LLM Endpoint Manager oder aus einer Liste in den Einstellungen).
 
 ## Installation
 
@@ -167,6 +179,7 @@ $ obsidian llm-lab:list errors-only unrated format=json
 | **Notizen aus diesen Ordnern nie mitschreiben** | *(leer)* | Ein Ordnerpfad je Zeile, Unterordner zählen mit. Ein Aufruf, in den eine Notiz daraus eingeflossen ist, wird nicht geschrieben. Greift nur bei Aufrufen, deren Plugin die beteiligten Notizen meldet. |
 | **Strenger Ordner-Ausschluss** | an | An: eine einzige ausgeschlossene Notiz verhindert den ganzen Aufruf. Aus: der Aufruf entfällt nur, wenn ALLE beteiligten Notizen ausgeschlossen sind. |
 | **Zusätzliche Begriffe maskieren** | *(leer)* | Ein Begriff je Zeile, zusätzlich zu den eingebauten Mustern für E-Mail/IBAN/Telefon/URL-Zugangsdaten — gleich maskiert, mit derselben Platzhalter-Konsistenz. Wirkt nur, solange der Schalter darüber an ist. |
+| **Reiter „Vergleichen“** | aus | Fügt den Reiter und seine Endpunkt-Einstellungen hinzu. Aus: kein Reiter, kein Netzzugriff, keine gespeicherten Prompt-Texte. |
 | **Personenbezogenes auch im rohen Trace maskieren** | aus | Wendet die PII-Maskierung auch auf den rohen Trace an, nicht nur auf den bewerteten Datensatz. Standardmäßig aus, weil das Debuggen einer schlechten Antwort sehen muss, was wirklich gesendet wurde. |
 
 ## Für Plugin-Autoren

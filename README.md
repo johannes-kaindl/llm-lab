@@ -17,18 +17,30 @@ const lab = app.plugins.plugins["llm-lab"]?.api;
 lab?.log({ plugin: "vault-retrieval", feature: "chat", model, endpointUrl, messages, content, latencyMs, /* … */ });
 ```
 
-That single call writes one line to a rotating, append-only log — the model used, the full message history, the response, timing, and whether the call errored or was cut off by a token limit. Nothing more happens by itself: LLM Lab does not call any model, does not talk to the network, and does not read or write anything in your notes.
+That single call writes one line to a rotating, append-only log — the model used, the full message history, the response, timing, and whether the call errored or was cut off by a token limit. Nothing more happens by itself: LLM Lab sends nothing on its own and does not read or write anything in your notes. The one exception to "nothing is sent" is the **Compare** tab, which is off by default and sends requests only when you press its button (see [Compare two prompts](#compare-two-prompts)).
 
 ## What it does **not** do
 
-- **It is not an LLM client.** It never sends a request to a model or an endpoint — it only records what a *different* plugin already sent and received.
-- **It does not work on its own.** Installing LLM Lab with no other plugin calling its API records nothing at all. It is infrastructure for plugin authors, not a standalone feature for end users.
+- **It does not send anything on its own.** It records what a *different* plugin already sent and received. Only the Compare tab (off by default) sends requests, and only when you press the button.
+- **It records nothing on its own.** Installing LLM Lab with no other plugin calling its API records nothing at all. The Compare tab also works with test questions you type yourself.
 - **It is not a dataset browser or an exporter.** You can rate recordings in the **LLM Lab** view; the ratings are collected in `dataset.jsonl`. Statistics and an export dialog are not built yet — see the changelog for what is coming.
 - **It does not find everything sensitive.** See the section below — this is the one place in this README that is not allowed to be soft about it.
 
+## Compare two prompts
+
+Turn on **Compare tab** in the settings and choose an endpoint and a model there. The tab then lets you take a system prompt, change it, and see whether the change helps:
+
+1. Pick a function (taken from your recordings) or your own prompt, and edit the changed version; the differences are marked.
+2. Tick up to ten test cases: recordings, or questions you type yourself. They stay in your test set after a recording has expired, until you remove them.
+3. Press **Compare**. A dialog states how many requests go where (each test case is sent twice). If a recording was made against another machine, a second dialog names both addresses.
+4. Judge each pair of answers blind (left, equal, right), then press **Reveal**. A prompt is only called clearly better from a two-sided sign test at p < 0.05 (for ten comparisons, nine to one); otherwise the result is "undecided".
+5. **Copy** puts a prompt into your clipboard. LLM Lab never changes another plugin's settings.
+
+Requests with tool calls are not offered. Stopping, closing the view or unloading the plugin aborts the run (with the fallback connection that some servers need, a request already on its way may still finish on the server).
+
 ## How it works
 
-**What is recorded, and where.** Every trace LLM Lab writes lands as one JSON line in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — inside the vault the recording plugin is installed in, in plain text. There is no separate database, no cache directory outside the vault, and no network endpoint it phones home to.
+**What is recorded, and where.** Every trace LLM Lab writes lands as one JSON line in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — inside the vault the recording plugin is installed in, in plain text. There is no separate database, no cache directory outside the vault, and no network endpoint it phones home to. With the Compare tab on, the same folder also holds `prompts.jsonl` (each prompt version once, masked like the traces, removed when its last recording is) and `testset.jsonl` (your test cases, kept until you remove them or delete their recording).
 
 That has one direct consequence: **whether that folder gets synced or backed up is entirely your own vault's configuration, not LLM Lab's.** If your sync setup mirrors `.obsidian/plugins/` (or you back up the whole vault), the trace files go wherever that setup already sends everything else. LLM Lab does not add a sync mechanism and does not exempt itself from your existing one either way.
 
@@ -61,7 +73,7 @@ If a conversation contains any of those — and a system prompt or RAG context a
 
 - **Obsidian 1.16.2 or newer.** Desktop and mobile — LLM Lab touches no Node API and is not marked desktop-only.
 - **At least one other plugin that calls the API.** On its own, LLM Lab records nothing; it is infrastructure for plugin authors. The first consumer is [vault-rag](https://github.com/johannes-kaindl/vault-rag).
-- **No network access, no account, no model.** Nothing else has to be installed or reachable — not even the LLM your other plugins talk to, because LLM Lab never talks to it itself.
+- **For recording: no network access, no account, no model.** Only the optional Compare tab needs a reachable chat endpoint (from the LLM Endpoint Manager or a list in the settings).
 
 ## Install
 
@@ -160,6 +172,7 @@ $ obsidian llm-lab:list errors-only unrated format=json
 | Setting | Default | Effect |
 |---|---|---|
 | **Record LLM calls** | on | Master switch. Off means no trace is ever written, regardless of what calls the API. |
+| **Compare tab** | off | Adds the Compare tab and its endpoint settings. Off: no tab, no network access, no prompt texts stored. |
 | **Status bar** | on | Shows the recording or paused state in the status bar. Turn it off if the bar gets too wide; recording is not affected. |
 | **Keep traces for (days)** | 7 | Trace files older than this are deleted on rotation. Today's file is never deleted. |
 | **Maximum trace size (MB)** | 20 | Once the kept trace files exceed this, the oldest are deleted first — today's file is exempt. 1 MB is 1,000,000 bytes. |
