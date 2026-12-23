@@ -1,3 +1,9 @@
+---
+plugin: llm-lab
+bereich: internal
+summary: "npm run smoke:gui fährt die Abnahme-Prüfpunkte per CDP gegen ein laufendes Obsidian (CORE-TEST-02 b)."
+---
+
 # GUI-Smoke — was gegen ein laufendes Obsidian geprüft wird
 
 `npm run smoke:gui` fährt die Abnahme-Prüfpunkte per CDP gegen ein **laufendes** Obsidian (CORE-TEST-02 b). Der Treiber liegt in `scripts/gui-smoke.ts`, die CDP-Brücke kommt zentral aus dem Dach (`../tools/obsidian-cdp/`) und wird importiert, nicht vendored.

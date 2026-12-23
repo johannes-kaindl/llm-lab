@@ -1,3 +1,9 @@
+---
+plugin: llm-lab
+bereich: tutorial
+summary: "This walk-through takes you from a fresh install to a recorded LLM call that you rate."
+---
+
 # Getting started
 
 This walk-through takes you from a fresh install to a recorded LLM call that you rate. It needs about ten minutes. LLM Lab records what *other* plugins send to a model — so for the first recording you either use such a plugin (for example [vault-rag](https://github.com/johannes-kaindl/vault-rag)) or play one yourself, as in step 3.
