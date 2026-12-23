@@ -32,7 +32,7 @@ Schalte in den Einstellungen **Reiter „Vergleichen“** ein und wähle dort En
 
 1. Wähle eine Funktion (aus deinen Aufzeichnungen) oder einen eigenen Prompt und bearbeite die geänderte Fassung; die Unterschiede sind markiert.
 2. Hake bis zu zehn Testfälle an: Aufzeichnungen oder selbst geschriebene Fragen. Sie bleiben im Testsatz, auch wenn die Aufzeichnung abgelaufen ist, bis du sie entfernst.
-3. Drücke **Vergleichen**. Ein Dialog nennt, wie viele Anfragen wohin gehen (jeder Testfall wird zweimal gesendet). Wurde eine Aufzeichnung gegen einen anderen Rechner gemacht, nennt ein zweiter Dialog beide Adressen.
+3. Drücke **Vergleichen**. Ein Dialog nennt, wie viele Anfragen wohin gehen (jeder Testfall wird zweimal gesendet). Wurde eine Aufzeichnung gegen einen anderen Rechner gemacht, nennt ein zweiter Dialog beide Adressen. Die Dialoge nennen die Adresse, an die gesendet wird: Leitet dieser Server weiter (HTTP 307 oder 308), folgt der Inhalt ohne erneute Nachfrage (siehe [SECURITY.md](SECURITY.md)).
 4. Beurteile jedes Antwortpaar blind (links, gleich, rechts) und drücke **Auflösen**. Klar besser heißt ein Prompt erst ab p < 0,05 im zweiseitigen Vorzeichentest (bei zehn Vergleichen neun zu eins), sonst steht „unentschieden“ da.
 5. **Kopieren** legt einen Prompt in die Zwischenablage. LLM Lab ändert nie die Einstellungen eines anderen Plugins.
 
@@ -40,7 +40,7 @@ Anfragen mit Werkzeug-Aufrufen werden nicht angeboten. Stoppen, Schließen der A
 
 ## Funktionsweise
 
-**Was aufgezeichnet wird, und wo.** Jeder Trace landet als eine JSON-Zeile in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — im Klartext, innerhalb des Vaults, in dem das aufzeichnende Plugin installiert ist. Es gibt keine separate Datenbank, kein Cache-Verzeichnis außerhalb des Vaults und keinen Netz-Endpunkt, an den etwas gemeldet wird. Mit eingeschaltetem „Vergleichen“ liegen im selben Ordner auch `prompts.jsonl` (jede Prompt-Fassung einmal, maskiert wie die Traces, entfernt mit ihrer letzten Aufzeichnung) und `testset.jsonl` (deine Testfälle, bis du sie oder ihre Aufzeichnung löschst).
+**Was aufgezeichnet wird, und wo.** Jeder Trace landet als eine JSON-Zeile in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — im Klartext, innerhalb des Vaults, in dem das aufzeichnende Plugin installiert ist. Es gibt keine separate Datenbank, kein Cache-Verzeichnis außerhalb des Vaults und keinen Netz-Endpunkt, an den etwas gemeldet wird. Mit eingeschaltetem „Vergleichen“ liegen im selben Ordner auch `prompts.jsonl` (jede Prompt-Fassung einmal, maskiert wie die Traces, entfernt mit ihrer letzten Aufzeichnung und vollständig, wenn du den Reiter ausschaltest) und `testset.jsonl` (deine Testfälle, bis du sie oder ihre Aufzeichnung löschst oder in den Einstellungen **Testsatz löschen** wählst, auch bei ausgeschaltetem Reiter).
 
 Daraus folgt unmittelbar: **ob dieser Ordner gesynct oder gesichert wird, entscheidet allein die Konfiguration deines Vaults, nicht LLM Lab.** Spiegelt dein Sync-Setup `.obsidian/plugins/` (oder sicherst du den ganzen Vault), wandern die Trace-Dateien dorthin, wohin dieses Setup ohnehin alles schickt. LLM Lab fügt keinen Sync-Mechanismus hinzu — und nimmt sich von deinem bestehenden auch nicht aus.
 

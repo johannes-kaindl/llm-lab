@@ -32,7 +32,7 @@ Turn on **Compare tab** in the settings and choose an endpoint and a model there
 
 1. Pick a function (taken from your recordings) or your own prompt, and edit the changed version; the differences are marked.
 2. Tick up to ten test cases: recordings, or questions you type yourself. They stay in your test set after a recording has expired, until you remove them.
-3. Press **Compare**. A dialog states how many requests go where (each test case is sent twice). If a recording was made against another machine, a second dialog names both addresses.
+3. Press **Compare**. A dialog states how many requests go where (each test case is sent twice). If a recording was made against another machine, a second dialog names both addresses. The dialogs name the address the request is sent to: if that server redirects it (HTTP 307 or 308), the content follows without another question (see [SECURITY.md](SECURITY.md)).
 4. Judge each pair of answers blind (left, equal, right), then press **Reveal**. A prompt is only called clearly better from a two-sided sign test at p < 0.05 (for ten comparisons, nine to one); otherwise the result is "undecided".
 5. **Copy** puts a prompt into your clipboard. LLM Lab never changes another plugin's settings.
 
@@ -40,7 +40,7 @@ Requests with tool calls are not offered. Stopping, closing the view or unloadin
 
 ## How it works
 
-**What is recorded, and where.** Every trace LLM Lab writes lands as one JSON line in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — inside the vault the recording plugin is installed in, in plain text. There is no separate database, no cache directory outside the vault, and no network endpoint it phones home to. With the Compare tab on, the same folder also holds `prompts.jsonl` (each prompt version once, masked like the traces, removed when its last recording is) and `testset.jsonl` (your test cases, kept until you remove them or delete their recording).
+**What is recorded, and where.** Every trace LLM Lab writes lands as one JSON line in `.obsidian/plugins/llm-lab/traces/YYYY-MM-DD.jsonl` — inside the vault the recording plugin is installed in, in plain text. There is no separate database, no cache directory outside the vault, and no network endpoint it phones home to. With the Compare tab on, the same folder also holds `prompts.jsonl` (each prompt version once, masked like the traces, removed when its last recording is, and all of it when you turn the tab off) and `testset.jsonl` (your test cases, kept until you remove them, delete their recording or use **Delete test set** in the settings, which works with the tab off too).
 
 That has one direct consequence: **whether that folder gets synced or backed up is entirely your own vault's configuration, not LLM Lab's.** If your sync setup mirrors `.obsidian/plugins/` (or you back up the whole vault), the trace files go wherever that setup already sends everything else. LLM Lab does not add a sync mechanism and does not exempt itself from your existing one either way.
 
