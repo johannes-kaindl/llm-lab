@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { buildTraceRecord } from "./record";
 import { LAB_API_VERSION, type LabApi, type LabLogInput } from "../../../kit-obsidian/lab-client";
 import { shouldLog, type LabSettings } from "./settings";
@@ -33,6 +33,8 @@ export interface ApiDeps {
   settings: () => LabSettings;
   paused: () => boolean;
   secrets: () => string[];
+  /** Kennung dieses Geräts, `null` wenn sie sich nicht festhalten lässt. */
+  device?: () => string | null;
   now: () => string;
   newId: () => string;
 }
@@ -73,7 +75,14 @@ export function createLlmLabApi(deps: ApiDeps): LlmLabApi {
         // spaeteres `...input`-Spread im Builder waere sonst ein stiller Leak.
         // (`_contextPaths` wird nur herausgetrennt, nie gelesen.)
         const { secrets: aufrufSchluessel, contextPaths: _contextPaths, ...traceInput } = input;
-        deps.store().write(buildTraceRecord({ ...traceInput, id, ts: deps.now() }), {
+        // Gerät und Prompt-Text braucht nur „Vergleichen“; ab Werk aus bleibt die Ablage, wie sie war.
+        const device = settings.compareEnabled ? deps.device?.() : null;
+        const record = buildTraceRecord({ ...traceInput, id, ts: deps.now(), ...(device ? { originDevice: device } : {}) });
+        const prompt = settings.compareEnabled && record.promptTemplateHash && typeof input.promptTemplate === "string"
+          ? { hash: record.promptTemplateHash, text: input.promptTemplate }
+          : undefined;
+        deps.store().write(record, {
+          ...(prompt ? { prompt } : {}),
           // Vereinigen, nicht ersetzen: `deps.secrets()` ist die Stelle, an der spaeter
           // eine im Lab konfigurierte Schluesselliste andockt.
           secrets: [...deps.secrets(), ...(aufrufSchluessel ?? [])],

@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** LLM Lab als App im Kit: nimmt LLM-Aufrufe anderer Plugins ueber `plugin.api` entgegen, legt sie als JSONL im Plugin-Ordner ab und bietet die Bewerten-Ansicht.
- *  Das Plugin im Repo traegt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountLlmLab` und reicht `api` durch) und `styles.css` (aus `HUB_CSS`, `CHAT_HOST_CSS` und `LLM_LAB_CSS`).
+ *  Das Plugin im Repo traegt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountLlmLab` und reicht `api` durch) und `styles.css` (aus den Kit-Konstanten, die der Kopf von `css.ts` nennt, und `LLM_LAB_CSS`).
  *  `LLM_LAB_CSS` (nur die eigenen Regeln) steht in `css.ts` und wird hier bewusst nicht re-exportiert: sonst landet das CSS ein zweites Mal in `main.js`.
  *  Kein Export ueber das Haupt-Barrel; vendort wird `src/apps/llm-lab/` ueber `tools/kit-sync` nach `src/vendor/kit-app/llm-lab/`. */
 import type { Plugin } from "obsidian";

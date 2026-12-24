@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, setIcon, type App } from "obsidian";
 import { localTime } from "../../../kit/local-stamp";
 import { t } from "../../../kit/i18n";
@@ -87,6 +87,7 @@ export class RatePanel implements HubPanel<"rate"> {
   }
 
   private planeNachladen(): void {
+    // Kein Entpreller: der erste Zeitgeber bleibt stehen (Sammelfenster), ein Dauerstrom von Änderungen schöbe das Nachladen sonst ewig auf.
     if (this.nachladen !== null) return;
     this.nachladen = window.setTimeout(() => {
       this.nachladen = null;

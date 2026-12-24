@@ -1,6 +1,9 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { filesystemPath, isInFolder } from "../../../kit/folder-scope";
 import { mergeSettings } from "../../../kit/settings";
+import type { EndpointConfig } from "../../../kit/endpoint_config";
+import { sanitizeChoice, type EndpointChoice } from "../../../kit/endpoint-source";
+import type { RequestSettings } from "../../../kit/sampling-profiles";
 
 export interface LabSettings {
   enabled: boolean;
@@ -21,6 +24,12 @@ export interface LabSettings {
   strictFolderExclusion: boolean;
   /** Eintrag in der Statusleiste (Standard an; UI-STANDARD § 8). */
   showStatusBar: boolean;
+  /** Reiter „Vergleichen“. Aus (Standard) heisst: kein Reiter, kein Netzzugriff, keine Prompt-Texte. */
+  compareEnabled: boolean;
+  /** Lokale Endpunkt-Liste, nur ohne LLM Endpoint Manager benutzt. */
+  compareEndpoints: EndpointConfig[];
+  compareChoice: EndpointChoice;
+  compareRequest?: RequestSettings;
 }
 
 /** MB zur Basis 1000 wie die Groessenanzeige (code-kit `formatBytes`): die eine Stelle fuer Einstellungen und CLI. */
@@ -36,15 +45,19 @@ export const DEFAULT_SETTINGS: LabSettings = {
   excludedFolders: [],
   strictFolderExclusion: true,
   showStatusBar: true,
+  compareEnabled: false,
+  compareEndpoints: [],
+  compareChoice: {},
 };
 
 /** Die gespeicherten Daten als Settings: Defaults darunter (Kit `mergeSettings`, Listen des Defaults werden kopiert), ein Schluessel, der in einer alten `data.json` fehlt, bekommt seinen Standard (die Statusleiste
  *  startet an, ein gespeichertes `false` bleibt aus); `showStatusBar` gilt nur als Boolean. */
 export function loadLabSettings(raw: unknown): LabSettings {
+  // Kein `validateSettings`: das verwirft unbekannte Schlüssel, ein Stand einer neueren Version (Sync) verlöre sie beim nächsten Speichern. Typfalsche Werte sind hier nur für die unten genannten Felder geprüft.
   const merged = mergeSettings(DEFAULT_SETTINGS, raw);
   // Die frühere Vorgabe (20 MiB) stünde im MB-Feld als 20.97: nur genau dieser unberührte Wert wird zur neuen Vorgabe, jeder andere bleibt.
   if (merged.maxBytes === 20 * 1024 * 1024) merged.maxBytes = DEFAULT_SETTINGS.maxBytes;
-  return { ...merged, showStatusBar: typeof merged.showStatusBar === "boolean" ? merged.showStatusBar : DEFAULT_SETTINGS.showStatusBar };
+  return { ...merged, compareEnabled: merged.compareEnabled === true, compareChoice: sanitizeChoice(merged.compareChoice), showStatusBar: typeof merged.showStatusBar === "boolean" ? merged.showStatusBar : DEFAULT_SETTINGS.showStatusBar };
 }
 
 /** Entscheidet, ob die beteiligten Notizen einen Record verhindern.

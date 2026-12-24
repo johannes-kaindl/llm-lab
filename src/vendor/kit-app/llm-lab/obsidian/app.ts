@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { vaultFileSink } from "../../../kit-obsidian/vault-file-sink";
@@ -19,6 +19,10 @@ import { LabSettingTab } from "./settings-tab";
 import { LabView, VIEW_TYPE_LAB } from "./lab-view";
 import { RatePanel, type RatePanelHost } from "./rate-panel";
 import { registerLlmLabCli } from "./cli";
+import { ComparePanel, type ComparePanelHost } from "./compare-panel";
+import { TestsetStore } from "../core/testset-store";
+import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
+import { loadOrCreateDeviceId } from "../../../kit-obsidian/device-files";
 
 export class LlmLabApp {
   settings: LabSettings = DEFAULT_SETTINGS;
@@ -34,6 +38,9 @@ export class LlmLabApp {
   private reader!: TraceReader;
 
   private settingTab: LabSettingTab | null = null;
+  private testset!: TestsetStore;
+  private connection: LlmConnection | null = null;
+  private readonly comparePanels = new Set<ComparePanel>();
 
   constructor(readonly plugin: Plugin) {}
 
@@ -57,9 +64,14 @@ export class LlmLabApp {
     // ein pausiertes/deaktiviertes Plugin (oder eines, das schlicht eine Weile nicht
     // benutzt wird) nie etwas weg, egal wie kurz "Traces aufbewahren (Tage)" gesetzt ist.
     await this.store.rotate();
+    // Der Schalter kann bei geschlossener App ausgegangen sein (data.json per Sync).
+    if (!this.settings.compareEnabled) await this.store.removePrompts();
 
     this.dataset = new DatasetStore(sink, base);
     this.reader = new TraceReader(sink, base);
+    this.testset = new TestsetStore(sink, base);
+    // Entladen bricht laufende Vergleichs-Anfragen ab, auch wenn die Ansicht stehen bleibt.
+    plugin.register(() => { for (const panel of this.comparePanels) panel.abort(); });
 
     this.api = createLlmLabApi({
       store: () => this.store,
@@ -68,6 +80,7 @@ export class LlmLabApp {
       // Slice 1: keine eigenen Endpunkt-Schluessel. Die Bearer-Regel in redactSecrets
       // greift trotzdem und faengt durchgereichte Header-Echos.
       secrets: () => [],
+      device: () => this.deviceId(),
       now: () => new Date().toISOString(),
       newId: () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     });
@@ -93,7 +106,7 @@ export class LlmLabApp {
     // gebaute RatePanel-Instanz haette ihren Container (`private root!`) beim zweiten
     // mount() ueberschrieben — das erste Fenster bliebe mit totem DOM stehen, und ein
     // onClose() dort haette ueber die geteilte Instanz auch das zweite geleert.
-    plugin.registerView(VIEW_TYPE_LAB, (leaf: WorkspaceLeaf) => new LabView(leaf, [new RatePanel(this.ratePanelHost())]));
+    plugin.registerView(VIEW_TYPE_LAB, (leaf: WorkspaceLeaf) => new LabView(leaf, () => this.panels()));
 
     plugin.addRibbonIcon("flask-conical", t("command.openView"), () => void this.openView());
 
@@ -127,8 +140,11 @@ export class LlmLabApp {
   }
 
   /** Eine Aufzeichnung loeschen; Ansicht und CLI gehen diesen Weg. */
-  removeRecording(trace: TraceRecord): Promise<boolean> {
-    return this.store.removeRecord(TraceReader.dayOf(trace), trace.id);
+  async removeRecording(trace: TraceRecord): Promise<boolean> {
+    const ok = await this.store.removeRecord(TraceReader.dayOf(trace), trace.id);
+    // Wer löscht, meint den Inhalt: die Kopie im Testsatz geht mit (die Rotation lässt sie dagegen stehen).
+    if (ok) await this.testset.removeByRecord(trace.id);
+    return ok;
   }
 
   /** Derselbe Rotationslauf wie beim Start und nach jedem Eintrag. */
@@ -152,6 +168,79 @@ export class LlmLabApp {
       remove: (trace: TraceRecord) => this.removeRecording(trace),
       onTraceWritten: (lauscher: () => void) => this.store.onWritten(lauscher),
     };
+  }
+
+  private panels(): (RatePanel | ComparePanel)[] {
+    // Die Menge dient nur dem Abbruch beim Entladen; ein zerstörtes Panel abzubrechen ist folgenlos.
+    const rate = new RatePanel(this.ratePanelHost());
+    if (!this.settings.compareEnabled) return [rate];
+    const compare = new ComparePanel(this.comparePanelHost());
+    this.comparePanels.add(compare);
+    return [rate, compare];
+  }
+
+  private comparePanelHost(): ComparePanelHost {
+    return {
+      app: this.plugin.app,
+      pluginId: this.plugin.manifest.id,
+      records: async () => (await this.reader.all()).rows,
+      prompts: () => this.store.prompts(),
+      testset: this.testset,
+      connection: () => this.compareConnection(),
+      device: () => this.deviceId(),
+      newId: () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      now: () => new Date().toISOString(),
+    };
+  }
+
+  private deviceId(): string | null {
+    return loadOrCreateDeviceId(this.plugin.app, `${this.plugin.manifest.id}-device`);
+  }
+
+  /** Erst beim ersten Gebrauch gebaut: ohne „Vergleichen“ entsteht keine Verbindung. `strictChoice`: kein Ausweichen auf einen anderen Endpunkt. */
+  compareConnection(): LlmConnection {
+    this.connection ??= createLlmConnection({
+      app: this.plugin.app,
+      pluginId: this.plugin.manifest.id,
+      caller: this.plugin.manifest.id,
+      capability: "chat",
+      mode: "companion",
+      strictChoice: true,
+      lang: () => (getLang() === "de" ? "de" : "en"),
+      getSettings: () => ({
+        endpoints: this.settings.compareEndpoints,
+        choice: this.settings.compareChoice,
+        ...(this.settings.compareRequest ? { request: this.settings.compareRequest } : {}),
+      }),
+      persist: async (patch) => {
+        if (patch.endpoints) this.settings.compareEndpoints = patch.endpoints;
+        if (patch.choice) this.settings.compareChoice = patch.choice;
+        if (patch.request) this.settings.compareRequest = patch.request;
+        await this.saveSettings();
+      },
+    });
+    return this.connection;
+  }
+
+  private rebuildViews(): void {
+    for (const leaf of this.plugin.app.workspace.getLeavesOfType?.(VIEW_TYPE_LAB) ?? []) {
+      if (leaf.view instanceof LabView) leaf.view.rebuild();
+    }
+  }
+
+  /** Löscht den Testsatz und baut offene Ansichten neu (die Rückfrage stellt der Einstellungs-Tab). */
+  async clearTestset(): Promise<void> {
+    await this.testset.clear();
+    this.rebuildViews();
+  }
+
+  /** Schalter „Vergleichen“: baut offene Ansichten um; ausgeschaltet endet jede laufende Anfrage und die Prompt-Texte werden gelöscht. */
+  async setCompareEnabled(on: boolean): Promise<void> {
+    this.settings.compareEnabled = on;
+    if (!on) this.connection = null;
+    this.rebuildViews();
+    await this.saveSettings();
+    if (!on) await this.store.removePrompts();
   }
 
   /** Commands sind global (Befehlspalette/Hotkeys), gehoeren aber der Leaf, die gerade
@@ -185,7 +274,11 @@ export class LlmLabApp {
 
   /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start; abhängige Zustände und der Einstellungs-Tab ziehen nach. */
   reloadSettings(data: Record<string, unknown>): void {
+    const compared = this.settings.compareEnabled;
     Object.assign(this.settings, loadLabSettings(data));
+    this.connection?.invalidate();
+    if (this.settings.compareEnabled !== compared) this.rebuildViews();
+    if (compared && !this.settings.compareEnabled) void this.store.removePrompts();
     this.statusItem.setVisible(statusBarEnabled(this.settings.showStatusBar));
     this.settingTab?.update();
   }
