@@ -151,6 +151,8 @@ Die Gegenprobe baute gleichzeitig ein: `vault_sink.list` liefert `bytes: 0` (der
 
 ## Ende-zu-Ende ueber die Plugin-Grenze — 2026-08-24, 9/9 gruen; 2026-08-30, 9/9 und danach 2× 10/10 gruen
 
+**2026-12-24 (nach dem Umzug ins Kit; llm-lab `7eae04c`, vault-rag 0.60.3, Obsidian 1.16.2, `qwen/qwen3.8-27b`, `qwen3-embedding:8b`): 10/10 gruen, aber nur mit einer Wegwerf-Kopie des Treibers.** Der getrackte `scripts/e2e-crossplugin.ts` bricht am ersten Chat ab: er sucht `.vault-rag-chat-input`, `.vault-rag-chat-send` und `.vault-rag-chat-working`; seit dem Kit-Chat-Fenster heissen sie `.okit-chat-input`, `.okit-chat-send` und die Zustandszeile `.okit-chat-status` (`done`). Die Kopie tauschte nur diese Selektoren.
+
 **2026-08-30 (Task 8, `promptTemplateHash`/`apiVersion` 3, `feat/prompttemplate-hash` `e50f0ba` / vault-rag `1df2cd1`):** unveraendert 9/9, inklusive der Gegenprobe mit ausgeschlossenem Ordner. `apiVersion 3` am laufenden Plugin bestaetigt, der Feldname im geschriebenen Record ist `promptTemplateHash` (nicht mehr `systemPromptHash`).
 
 **2026-08-30 abends (Wrapper-Rueckbau, `a05ce0b`-Nachfolger):** **2× 10/10 gruen**, zwei Laeufe hintereinander im selben Fenster — genau die Gegenprobe, die es vorher nicht gab. Der zehnte Punkt ist neu („Aufraeumen setzt api.log zurueck"). Dazwischen die Handmessung, die im ersten Anlauf gekippt war: ein direkter `api.log()`-Aufruf im selben Fenster nach Lauf 1 vergab eine id, warf nichts und die Zeile stand wirklich auf der Platte (`api.__wrapped` und `window.__e2e` beide `undefined`).
