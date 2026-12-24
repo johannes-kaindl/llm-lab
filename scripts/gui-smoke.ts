@@ -69,6 +69,8 @@ import { join } from "node:path";
 import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, istAbgebrochen, ladePluginNeu, pollUntil, releaseAlwaysOnTop, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
 import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
 import { ZERSTOEREND_SELEKTOR } from "../../../tools/obsidian-cdp/knoepfe.js";
+import { startLlmStub } from "../../../tools/obsidian-cdp/llm-stub.js";
+import { gegenprobeEinstellungenUeberlauf, messeEinstellungenUeberlauf, zeichnePflicht } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 // Befund I5: die apiVersion war dreimal veraltet, weil der Treiber sie als eigene Zahl
 // mitfuehrte. Ein Lesezugriff auf die Quelle statt einer Kopie schliesst die Luecke
@@ -130,6 +132,19 @@ const PUNKTE = [
   "Empty-State erscheint bei leerem Datensatz und traegt Text",
   "Eine Bewertung landet in dataset.jsonl mit der Trace-id und verdict \"up\"",
   "Loeschen entfernt die Zeile aus der Trace-Datei, uebrige Zeilen bleiben",
+  "Der Reiter Vergleichen ist ab Werk aus",
+  "Eingeschaltet baut die offene Ansicht um (Reiter Vergleichen kommt)",
+  "Eigene Frage ohne Aufzeichnungen: beide Fassungen gehen raus, bis zur Aufloesung blind",
+  "Die Aufloesung ordnet die Antworten richtig zu und nennt ein Ergebnis",
+  "Stopp bricht den laufenden Vergleich ab",
+  "Anderer Host: zweite Nachfrage, Abbrechen sendet nichts",
+  "localhost mit fremder Geraete-ID: zweite Nachfrage, Abbrechen sendet nichts",
+  "localhost vom eigenen Geraet: keine zweite Nachfrage (Gegenprobe)",
+  "Einstellungen mit Reiter an: kein waagrechter Ueberlauf",
+  "Gegenprobe: die Ueberlauf-Messung sieht ein zu breites Element",
+  "Ausgeschaltet baut die offene Ansicht um (Reiter Vergleichen geht)",
+  "Testsatz loeschen steht bei ausgeschaltetem Reiter da, Abbrechen behaelt den Testsatz",
+  "Testsatz loeschen entfernt nach der Rueckfrage testset.jsonl",
 ] as const;
 const { record, unmeasured, abschluss } = createBilanz({ punkte: PUNKTE });
 
@@ -157,6 +172,7 @@ interface Settings {
   redactPiiInTrace: boolean;
   excludedFolders: string[];
   strictFolderExclusion: boolean;
+  compareEnabled?: boolean;
 }
 
 async function main(): Promise<void> {
@@ -978,6 +994,10 @@ async function main(): Promise<void> {
         ? `geloeschte id (${loeschId}) weg · behaltene id (${behaltenId}) noch da: ${behalteneNochDa}`
         : "geloeschte id steht weiterhin in der Trace-Datei (Timeout)");
 
+    // --- 23. Reiter „Vergleichen“ -------------------------------------------
+    angelegteDateien.push(`${base}/testset.jsonl`);
+    await pruefeVergleichen({ cdp, port, base, tracesDir, heuteDatei, de, abWerkAus: savedSettings.compareEnabled !== true });
+
   } finally {
     await zustand.schliesse();
     if (istAbgebrochen()) return;
@@ -991,6 +1011,324 @@ async function main(): Promise<void> {
     if (herkunftsWarnung !== null) {
       console.log("⚠️  Herkunft des gemessenen Builds ungeprueft — s. Warnung oben.");
     }
+  }
+}
+
+interface VergleichenKontext {
+  cdp: Cdp;
+  port: number;
+  /** Plugin-Ordner relativ zum Vault. */
+  base: string;
+  tracesDir: string;
+  heuteDatei: string;
+  de: boolean;
+  abWerkAus: boolean;
+}
+
+/** Offene Dialoge; `activeDocument` zuerst, weil ein Dialog aus den Einstellungen in deren Fenster liegt. */
+const DIALOG_JS = `
+  const docs = [...new Set([typeof activeDocument !== "undefined" ? activeDocument : null, document].filter(Boolean))];
+  const dialoge = docs.flatMap((d) => [...d.querySelectorAll(".modal-container .modal")])
+    .filter((m) => m.querySelector(".modal-button-container"));
+`;
+
+interface Dialog { titel: string; text: string }
+
+/**
+ * Reiter „Vergleichen“ (Stufe 1). Der Endpunkt ist der zentrale LLM-Stub im Treiber-Prozess (nie ein echtes Modell);
+ * seine Antwort nennt die System-Nachricht der Anfrage, damit die Aufloesung an der Antwort nachpruefbar ist.
+ * Am Ende ist der Reiter aus und der Stub gestoppt, auch nach einem Fehler; die Einstellungen schreibt `main` zurueck.
+ */
+async function pruefeVergleichen(k: VergleichenKontext): Promise<void> {
+  const { cdp, de } = k;
+  const plugin = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]`;
+  const warte = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+  const TXT = de
+    ? { senden: "Senden", trotzdem: "Trotzdem senden", abbrechen: "Abbrechen", loeschen: "Löschen", frage: "In den Testsatz", stopp: "Stoppen", gestoppt: "Gestoppt", zeile: "Testsatz löschen", endpunkt: "Endpunkt für Vergleiche", neu: "geänderter Prompt", alt: "bisheriger Prompt", seiten: ["Links", "Rechts"], linksBesser: "Links ist besser" }
+    : { senden: "Send", trotzdem: "Send anyway", abbrechen: "Cancel", loeschen: "Delete", frage: "Add to test set", stopp: "Stop", gestoppt: "Stopped", zeile: "Delete test set", endpunkt: "Endpoint for comparisons", neu: "changed prompt", alt: "current prompt", seiten: ["Left", "Right"], linksBesser: "Left is better" };
+
+  let langsam = false;
+  const stub = await startLlmStub({
+    models: ["stub-modell"],
+    antwort: (anfrage) => {
+      const messages = (anfrage.json as { messages?: { role: string; content: string }[] } | null)?.messages ?? [];
+      const text = `Antwort mit ${messages.find((m) => m.role === "system")?.content ?? "ohne System"}`;
+      return langsam ? { text, verzoegerungMs: 20_000 } : { text };
+    },
+  });
+
+  const view = `const view = app.workspace.getLeavesOfType("llm-lab-view")[0].view; const root = view.containerEl;`;
+  const hatReiter = (): Promise<boolean> => cdp.evaluate<boolean>(`${view} return Boolean(root.querySelector('.okit-hub-tab[data-tab="compare"]'));`);
+  const schalte = async (on: boolean): Promise<void> => {
+    await cdp.evaluate(`
+      const tab = (app.setting.pluginTabs || []).find((t) => t.id === ${JSON.stringify(PLUGIN_ID)});
+      await tab.setControlValue("compareEnabled", ${String(on)});
+      return true;
+    `);
+    await warte(400);
+  };
+  /** Erst „Bewerten“, dann „Vergleichen“: nur ein Reiterwechsel laedt Aufzeichnungen und Testsatz neu. */
+  const zeigeVergleichen = async (): Promise<void> => {
+    await cdp.evaluate(`${view} root.querySelector('.okit-hub-tab[data-tab="rate"]').click(); root.querySelector('.okit-hub-tab[data-tab="compare"]').click(); return true;`);
+    await warte(700);
+    await pollUntil<boolean>(cdp, `${view} return root.querySelector(".llm-lab-compare-faelle") ? true : null;`, 10_000, 300);
+  };
+  const schreibe = (selektor: string, index: number, wert: string): Promise<boolean> => cdp.evaluate<boolean>(`
+    ${view}
+    const el = root.querySelectorAll(${JSON.stringify(selektor)})[${index}];
+    el.value = ${JSON.stringify(wert)};
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  `);
+  const prompts = async (alt: string, neu: string): Promise<void> => {
+    await schreibe(".llm-lab-compare-feld textarea", 0, alt);
+    await schreibe(".llm-lab-compare-feld textarea", 1, neu);
+  };
+  const vergleiche = (): Promise<boolean> => cdp.evaluate<boolean>(`
+    ${view}
+    const b = root.querySelector(".llm-lab-compare-aktion button.mod-cta");
+    if (!b || b.disabled) return false;
+    b.click(); return true;
+  `);
+  const dialog = (ziel: Cdp): Promise<Dialog | null> => pollUntil<Dialog>(ziel, `
+    ${DIALOG_JS}
+    const m = dialoge.at(-1);
+    return m ? { titel: (m.querySelector(".modal-title")?.textContent || "").trim(), text: m.textContent || "" } : null;
+  `, 8000, 200).catch(() => null);
+  const antworte = async (ziel: Cdp, knopf: string): Promise<boolean> => {
+    const ok = await ziel.evaluate<boolean>(`
+      ${DIALOG_JS}
+      const b = [...(dialoge.at(-1)?.querySelectorAll(".modal-button-container button") ?? [])].find((e) => e.textContent.trim() === ${JSON.stringify(knopf)});
+      if (!b) return false;
+      b.click(); return true;
+    `);
+    await warte(500);
+    return ok;
+  };
+  const testsatz = (): Promise<string> => cdp.evaluate<string>(`
+    const p = ${JSON.stringify(`${k.base}/testset.jsonl`)};
+    return (await app.vault.adapter.exists(p)) ? await app.vault.adapter.read(p) : "";
+  `);
+
+  try {
+    // Leerer Stand: keine Aufzeichnungen, kein Testsatz; Endpunkt = der Stub.
+    await cdp.evaluate(`
+      for (const pfad of ((await app.vault.adapter.list(${JSON.stringify(k.tracesDir)})).files || [])) await app.vault.adapter.remove(pfad);
+      const p = ${JSON.stringify(`${k.base}/testset.jsonl`)};
+      if (await app.vault.adapter.exists(p)) await app.vault.adapter.remove(p);
+      const lab = ${plugin}.lab;
+      lab.settings.compareEndpoints = [{ id: "smoke-stub", url: ${JSON.stringify(stub.urlV1)}, model: "stub-modell" }];
+      lab.settings.compareChoice = {};
+      await lab.saveSettings();
+      return true;
+    `);
+
+    const vorher = await hatReiter();
+    record("Der Reiter Vergleichen ist ab Werk aus", k.abWerkAus && !vorher,
+      `Einstellung vor dem Lauf ${k.abWerkAus ? "aus" : "AN"} · Reiter in der offenen Ansicht: ${String(vorher)}`);
+
+    await schalte(true);
+    const nachher = await hatReiter();
+    record("Eingeschaltet baut die offene Ansicht um (Reiter Vergleichen kommt)", nachher, `Reiter vorhanden: ${String(nachher)}`);
+    if (!nachher) return;
+
+    // --- Eigene Frage, ohne Aufzeichnungen, bis zur Aufloesung -----------------
+    await zeigeVergleichen();
+    const FRAGE = "Smoke: Wie heisst die Hauptstadt?";
+    await prompts("SMOKE-ALT", "SMOKE-NEU");
+    await schreibe(".llm-lab-compare-frage textarea", 0, FRAGE);
+    await cdp.evaluate(`${view} [...root.querySelectorAll(".llm-lab-compare-frage button")].find((b) => b.textContent.trim() === ${JSON.stringify(TXT.frage)}).click(); return true;`);
+    await pollUntil<boolean>(cdp, `${view} const b = root.querySelector(".llm-lab-compare-fall input"); return b && b.checked ? true : null;`, 8000, 200);
+    const vorLauf = stub.zaehler().chat;
+    const gestartet = await vergleiche();
+    const erste = await dialog(cdp);
+    await antworte(cdp, TXT.senden);
+    const paar = await pollUntil<boolean>(cdp, `${view} return root.querySelector(".llm-lab-compare-paar") ? true : null;`, 15_000, 300).catch(() => null);
+    interface Blind { koepfe: string[]; urteil: boolean; aufloesenAus: boolean }
+    const blind = await cdp.evaluate<Blind>(`
+      ${view}
+      return {
+        koepfe: [...root.querySelectorAll(".llm-lab-compare-antwort .llm-lab-rolle")].map((e) => e.textContent.trim()),
+        urteil: Boolean(root.querySelector(".llm-lab-compare-urteil")),
+        aufloesenAus: root.querySelector(".llm-lab-compare-ergebnis > button.mod-cta")?.disabled === true,
+      };
+    `);
+    const gesendet = stub.anfragen().filter((a) => a.route === "chat").slice(vorLauf).map((a) => a.body);
+    record("Eigene Frage ohne Aufzeichnungen: beide Fassungen gehen raus, bis zur Aufloesung blind",
+      gestartet && paar === true && gesendet.length === 2
+        && gesendet.filter((b) => b.includes("SMOKE-ALT")).length === 1 && gesendet.filter((b) => b.includes("SMOKE-NEU")).length === 1
+        && JSON.stringify(blind.koepfe) === JSON.stringify(TXT.seiten) && !blind.urteil && blind.aufloesenAus,
+      `Nachfrage „${erste?.titel ?? "keine"}" · ${gesendet.length} Anfrage(n) · Koepfe ${blind.koepfe.join(" | ")} · Aufloesen gesperrt ${String(blind.aufloesenAus)}`);
+
+    await cdp.evaluate(`${view} [...root.querySelectorAll(".llm-lab-compare-paar button")].find((b) => b.textContent.trim() === ${JSON.stringify(TXT.linksBesser)}).click(); return true;`);
+    await cdp.evaluate(`${view} root.querySelector(".llm-lab-compare-ergebnis > button.mod-cta").click(); return true;`);
+    await warte(400);
+    const offen = await cdp.evaluate<{ spalten: { kopf: string; inhalt: string }[]; urteil: string }>(`
+      ${view}
+      return {
+        spalten: [...root.querySelectorAll(".llm-lab-compare-antwort")].map((c) => ({
+          kopf: c.querySelector(".llm-lab-rolle").textContent.trim(), inhalt: c.querySelector(".llm-lab-inhalt").textContent || "" })),
+        urteil: (root.querySelector(".llm-lab-compare-urteil")?.textContent || "").trim(),
+      };
+    `);
+    record("Die Aufloesung ordnet die Antworten richtig zu und nennt ein Ergebnis",
+      offen.spalten.length === 2 && offen.urteil.length > 0
+        && offen.spalten.some((s) => s.kopf.endsWith(TXT.neu)) && offen.spalten.some((s) => s.kopf.endsWith(TXT.alt))
+        && offen.spalten.every((s) => s.inhalt.includes(s.kopf.endsWith(TXT.neu) ? "SMOKE-NEU" : "SMOKE-ALT")),
+      `${offen.spalten.map((s) => `${s.kopf} → ${s.inhalt}`).join(" | ")} · „${offen.urteil.slice(0, 80)}"`);
+
+    // --- Stopp waehrend des Laufs ---------------------------------------------
+    langsam = true;
+    const vorStopp = stub.zaehler();
+    await vergleiche();
+    await dialog(cdp);
+    await antworte(cdp, TXT.senden);
+    const unterwegs = await pollUntil<boolean>(cdp, `${view} return [...root.querySelectorAll(".llm-lab-compare-aktion button")].some((b) => b.textContent.trim() === ${JSON.stringify(TXT.stopp)}) ? true : null;`, 8000, 200).catch(() => null);
+    for (let i = 0; i < 40 && stub.zaehler().chat === vorStopp.chat; i++) await warte(200);
+    const angefragt = stub.zaehler().chat - vorStopp.chat;
+    await cdp.evaluate(`${view} [...root.querySelectorAll(".llm-lab-compare-aktion button")].find((b) => b.textContent.trim() === ${JSON.stringify(TXT.stopp)})?.click(); return true;`);
+    await warte(1500);
+    const gestoppt = await cdp.evaluate<{ status: string; stoppWeg: boolean; paare: number }>(`
+      ${view}
+      return {
+        status: (root.querySelector(".llm-lab-compare-aktion [role=status]")?.textContent || "").trim(),
+        stoppWeg: ![...root.querySelectorAll(".llm-lab-compare-aktion button")].some((b) => b.textContent.trim() === ${JSON.stringify(TXT.stopp)}),
+        paare: root.querySelectorAll(".llm-lab-compare-paar").length,
+      };
+    `);
+    const nachStopp = stub.zaehler();
+    record("Stopp bricht den laufenden Vergleich ab",
+      unterwegs === true && angefragt === 1 && nachStopp.chat - vorStopp.chat === 1 && nachStopp.clientGeschlossen > vorStopp.clientGeschlossen
+        && gestoppt.stoppWeg && gestoppt.paare === 0 && gestoppt.status.startsWith(TXT.gestoppt),
+      `„${gestoppt.status}" · Anfragen ${nachStopp.chat - vorStopp.chat} · vom Client getrennt ${nachStopp.clientGeschlossen - vorStopp.clientGeschlossen} · Paare ${gestoppt.paare}`);
+    langsam = false;
+
+    // --- Nachfragen: anderer Rechner -------------------------------------------
+    const zeichneAuf = async (feature: string, url: string, frage: string, fremdesGeraet: boolean): Promise<void> => {
+      const id = await cdp.evaluate<string>(`
+        return ${plugin}.api.log({ plugin: "smoke", feature: ${JSON.stringify(feature)}, model: "m", endpointUrl: ${JSON.stringify(url)},
+          messages: [{ role: "system", content: "SMOKE-ALT" }, { role: "user", content: ${JSON.stringify(frage)} }], content: "pong", latencyMs: 1 });
+      `);
+      await pollUntil<boolean>(cdp, `
+        const p = ${JSON.stringify(k.heuteDatei)};
+        return (await app.vault.adapter.exists(p)) && (await app.vault.adapter.read(p)).includes(${JSON.stringify(id)}) ? true : null;
+      `, 10_000, 300);
+      if (!fremdesGeraet) return;
+      await cdp.evaluate(`
+        const p = ${JSON.stringify(k.heuteDatei)};
+        const zeilen = (await app.vault.adapter.read(p)).split("\\n").map((l) =>
+          l.includes(${JSON.stringify(id)}) ? JSON.stringify({ ...JSON.parse(l), originDevice: "smoke-anderes-geraet" }) : l);
+        await app.vault.adapter.write(p, zeilen.join("\\n"));
+        return true;
+      `);
+    };
+    const bisZurNachfrage = async (feature: string, frage: string): Promise<Dialog | null> => {
+      await zeigeVergleichen();
+      await cdp.evaluate(`
+        ${view}
+        const s = root.querySelector(".llm-lab-compare-feld select");
+        s.value = ${JSON.stringify(`smoke: ${feature}`)};
+        s.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      `);
+      await prompts("SMOKE-ALT", "SMOKE-NEU");
+      await cdp.evaluate(`${view} [...root.querySelectorAll(".llm-lab-compare-fall label")].find((l) => l.textContent.includes(${JSON.stringify(frage)})).querySelector("input").click(); return true;`);
+      await vergleiche();
+      await dialog(cdp);
+      await antworte(cdp, TXT.senden);
+      return dialog(cdp);
+    };
+    for (const fall of [
+      { punkt: "Anderer Host: zweite Nachfrage, Abbrechen sendet nichts", feature: "cmp-host", url: "http://10.99.0.1:1234/v1/chat/completions", herkunft: "10.99.0.1:1234", fremd: false },
+      { punkt: "localhost mit fremder Geraete-ID: zweite Nachfrage, Abbrechen sendet nichts", feature: "cmp-geraet", url: "http://127.0.0.1:1234/v1/chat/completions", herkunft: "127.0.0.1:1234", fremd: true },
+    ] as const) {
+      const frage = `Frage ${fall.feature}`;
+      await zeichneAuf(fall.feature, fall.url, frage, fall.fremd);
+      const vor = stub.zaehler().chat;
+      const zweite = await bisZurNachfrage(fall.feature, frage);
+      const abgebrochen = zweite ? await antworte(cdp, TXT.abbrechen) : false;
+      await warte(800);
+      const kopie = (await testsatz()).includes(frage);
+      record(fall.punkt,
+        Boolean(zweite?.text.includes(fall.herkunft) && zweite.text.includes(TXT.trotzdem)) && abgebrochen && stub.zaehler().chat === vor && !kopie,
+        `${zweite ? `„${zweite.titel}"` : "keine zweite Nachfrage"} · Anfragen +${stub.zaehler().chat - vor} · Kopie im Testsatz ${String(kopie)}`);
+    }
+    await zeichneAuf("cmp-eigen", "http://127.0.0.1:1234/v1/chat/completions", "Frage cmp-eigen", false);
+    const vorEigen = stub.zaehler().chat;
+    await zeigeVergleichen();
+    await cdp.evaluate(`
+      ${view}
+      const s = root.querySelector(".llm-lab-compare-feld select");
+      s.value = "smoke: cmp-eigen";
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    `);
+    await prompts("SMOKE-ALT", "SMOKE-NEU");
+    await cdp.evaluate(`${view} [...root.querySelectorAll(".llm-lab-compare-fall label")].find((l) => l.textContent.includes("Frage cmp-eigen")).querySelector("input").click(); return true;`);
+    await vergleiche();
+    await dialog(cdp);
+    await antworte(cdp, TXT.senden);
+    for (let i = 0; i < 40 && stub.zaehler().chat - vorEigen < 2; i++) await warte(250);
+    await warte(500);
+    const rest = await cdp.evaluate<number>(`${DIALOG_JS} return dialoge.length;`);
+    record("localhost vom eigenen Geraet: keine zweite Nachfrage (Gegenprobe)",
+      rest === 0 && stub.zaehler().chat - vorEigen === 2,
+      `offene Dialoge ${rest} · Anfragen +${stub.zaehler().chat - vorEigen}`);
+    if (rest > 0) await antworte(cdp, TXT.abbrechen);
+
+    // --- Einstellungen: Ueberlauf (Reiter an, also mit der Endpunkt-Zeile) -----
+    const oeffneTab = async (): Promise<Cdp> => {
+      await cdp.evaluate(`app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)}); await new Promise(r => setTimeout(r, 900)); return true;`);
+      const imModal = await cdp.evaluate<boolean>(`return (document.querySelector(".vertical-tab-content")?.getClientRects().length ?? 0) > 0;`);
+      return imModal ? cdp : (await attachTo("settings", k.port, REPO_NAME)) ?? cdp;
+    };
+    const schliesseTab = async (ziel: Cdp): Promise<void> => {
+      if (ziel !== cdp) ziel.close();
+      await schliesseEinstellungen(cdp);
+    };
+    let tab = await oeffneTab();
+    zeichnePflicht({ record, unmeasured }, "Einstellungen mit Reiter an: kein waagrechter Ueberlauf", await messeEinstellungenUeberlauf(tab, { lage: "Desktop" }));
+    zeichnePflicht({ record, unmeasured }, "Gegenprobe: die Ueberlauf-Messung sieht ein zu breites Element", await gegenprobeEinstellungenUeberlauf(tab, { lage: "Desktop" }));
+    await schliesseTab(tab);
+
+    // --- Ausschalten und Testsatz loeschen -------------------------------------
+    await schalte(false);
+    const weg = !(await hatReiter());
+    record("Ausgeschaltet baut die offene Ansicht um (Reiter Vergleichen geht)", weg, `Reiter weg: ${String(weg)}`);
+
+    tab = await oeffneTab();
+    const zeileJs = `
+      const zeilen = [...document.querySelectorAll(".vertical-tab-content .setting-item")];
+      const name = (z) => (z.querySelector(".setting-item-name")?.textContent || "").trim();
+      const zeile = zeilen.find((z) => name(z) === ${JSON.stringify(TXT.zeile)});
+    `;
+    const lage = await tab.evaluate<{ da: boolean; endpunkt: boolean }>(`
+      ${zeileJs}
+      return { da: Boolean(zeile?.querySelector("button")?.getClientRects().length), endpunkt: zeilen.some((z) => name(z) === ${JSON.stringify(TXT.endpunkt)}) };
+    `);
+    const vorLoeschen = await testsatz();
+    const klick = (): Promise<boolean> => tab.evaluate<boolean>(`${zeileJs} const b = zeile?.querySelector("button"); if (!b) return false; b.click(); return true;`);
+    await klick();
+    const frageDialog = await dialog(tab);
+    if (frageDialog) await antworte(tab, TXT.abbrechen);
+    const behalten = await testsatz();
+    record("Testsatz loeschen steht bei ausgeschaltetem Reiter da, Abbrechen behaelt den Testsatz",
+      lage.da && !lage.endpunkt && vorLoeschen !== "" && frageDialog !== null && behalten === vorLoeschen,
+      `Zeile ${lage.da ? "sichtbar" : "fehlt"} · Endpunkt-Zeile ${lage.endpunkt ? "DA" : "weg"} · Rueckfrage ${frageDialog ? `„${frageDialog.titel}"` : "keine"} · Testsatz ${vorLoeschen.length} → ${behalten.length} Zeichen`);
+
+    await klick();
+    const zweiteFrage = await dialog(tab);
+    if (zweiteFrage) await antworte(tab, TXT.loeschen);
+    await warte(500);
+    const leer = await testsatz();
+    record("Testsatz loeschen entfernt nach der Rueckfrage testset.jsonl",
+      vorLoeschen !== "" && zweiteFrage !== null && leer === "",
+      `Testsatz ${vorLoeschen.length} → ${leer.length} Zeichen`);
+    await schliesseTab(tab);
+  } finally {
+    // Offene Rueckfragen und laufende Anfragen enden mit dem Ausschalten des Reiters.
+    await cdp.evaluate(`const lab = ${plugin}?.lab; if (lab && lab.settings.compareEnabled) await lab.setCompareEnabled(false); return true;`).catch(() => undefined);
+    await stub.stop();
   }
 }
 
