@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { LabLogInput, LabToolCall } from "../../../kit-obsidian/lab-client";
 
 export interface ChatMessage {
@@ -36,6 +36,8 @@ export interface TraceRecord extends TraceExtras {
    *  Tool-Calls). Nur der Konsument kennt diese Zusammengehoerigkeit — aus Zeitnaehe
    *  laesst sie sich nur raten. Fehlt, wenn der Aufrufer nichts meldet. */
   turnId?: string;
+  /** Zufällige Kennung des Geräts, das aufgezeichnet hat (nur mit eingeschaltetem „Vergleichen“): `localhost` meint je Gerät einen anderen Rechner. */
+  originDevice?: string;
   messages: ChatMessage[];
   response: { content: string; reasoning?: string };
   finishReason?: string;

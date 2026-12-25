@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.161.0",
-  "sha": "4e7e2ea",
-  "vendored": "chat-host.ts, confirm.ts, help-setting.ts, hub.ts, status-bar-item.ts, plugin-language.ts, vault-file-sink.ts, lab-client.ts, cli-actions.ts, plugin-dir.ts, sidebar-view.ts, setting-rows.ts, folder-suggest.ts, line-list-setting.ts, setting-body-host.ts, setting-status.ts, settings-overview.ts, settings_walker.ts, status-indicator.ts, external-settings.ts, plugin-api.ts, shared-settings.ts",
+  "version": "0.166.0",
+  "sha": "a8810a1",
+  "vendored": "chat-host.ts, confirm.ts, help-setting.ts, hub.ts, status-bar-item.ts, plugin-language.ts, vault-file-sink.ts, lab-client.ts, cli-actions.ts, plugin-dir.ts, sidebar-view.ts, setting-rows.ts, folder-suggest.ts, line-list-setting.ts, setting-body-host.ts, setting-status.ts, settings-overview.ts, settings_walker.ts, status-indicator.ts, external-settings.ts, plugin-api.ts, shared-settings.ts, anthropic-transport.ts, backend-probe.ts, chat-client.ts, chat-transport.ts, clipboard.ts, clock.ts, collapsible.ts, device-files.ts, embedding-connection.ts, endpoint-list.ts, endpoint-plumbing.ts, endpoint-secrets.ts, endpoint-source.ts, endpoint-status-text.ts, llm-connection-strings.ts, llm-connection.ts, model-picker.ts, plugin-settings.ts, redline-strings.ts, redline.ts, replace-file-safely.ts, request-section.ts, request-session.ts, secrets.ts, shortcuts-bridge.ts, desktop-require.ts, dropdown-measure.ts, safe-redirect-request.ts",
   "license": "AGPL-3.0-or-later"
 }

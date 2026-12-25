@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.0"
+      "ref": "0.166.0"
     },
     "code-kit": {
-      "ref": "0.131.0"
+      "ref": "0.143.0"
     }
   },
   "targets": [
@@ -37,7 +37,32 @@
         "list-summary",
         "string-list",
         "timeout",
-        "validate-input"
+        "validate-input",
+        "anthropic-wire",
+        "backend-probe",
+        "bytes-equal",
+        "bytes-hex",
+        "capabilities",
+        "embed-prefix",
+        "embeddings-client",
+        "endpoint",
+        "endpoint_config",
+        "endpoint_diagnostics",
+        "error_body",
+        "llm-answer",
+        "loopback",
+        "model-choice",
+        "model-context",
+        "model-list-cache",
+        "race-abort",
+        "reasoning",
+        "sampling-profiles",
+        "secrets",
+        "sse",
+        "text-clip",
+        "think-splitter",
+        "word-diff",
+        "data-url"
       ]
     },
     {
@@ -47,7 +72,12 @@
       "modules": [
         "vault-path",
         "output-target",
-        "shared-settings"
+        "shared-settings",
+        "endpoint-origin",
+        "endpoint-secret-hook",
+        "endpoint-source",
+        "override-guard",
+        "unknown-overrides"
       ],
       "rewrite": [
         [
@@ -82,7 +112,35 @@
         "status-indicator",
         "external-settings",
         "plugin-api",
-        "shared-settings"
+        "shared-settings",
+        "anthropic-transport",
+        "backend-probe",
+        "chat-client",
+        "chat-transport",
+        "clipboard",
+        "clock",
+        "collapsible",
+        "device-files",
+        "embedding-connection",
+        "endpoint-list",
+        "endpoint-plumbing",
+        "endpoint-secrets",
+        "endpoint-source",
+        "endpoint-status-text",
+        "llm-connection-strings",
+        "llm-connection",
+        "model-picker",
+        "plugin-settings",
+        "redline-strings",
+        "redline",
+        "replace-file-safely",
+        "request-section",
+        "request-session",
+        "secrets",
+        "shortcuts-bridge",
+        "desktop-require",
+        "dropdown-measure",
+        "safe-redirect-request"
       ],
       "rewrite": [
         [
@@ -91,6 +149,10 @@
         ],
         [
           "../pure/",
+          "../kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
           "../kit/"
         ]
       ]
@@ -121,6 +183,10 @@
         [
           "../../vendor/code-kit/pure/",
           "../../kit/"
+        ],
+        [
+          "../../pure/",
+          "../../kit/"
         ]
       ]
     },
@@ -138,7 +204,9 @@
         "settings",
         "trace-reader",
         "trace-store",
-        "types"
+        "types",
+        "compare",
+        "testset-store"
       ],
       "rewrite": [
         [
@@ -148,6 +216,10 @@
         [
           "../../../obsidian/",
           "../../../kit-obsidian/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
         ]
       ]
     },
@@ -162,7 +234,9 @@
         "lab-view",
         "rate-details-modal",
         "rate-panel",
-        "settings-tab"
+        "settings-tab",
+        "compare-panel",
+        "compare-run"
       ],
       "rewrite": [
         [
@@ -172,6 +246,24 @@
         [
           "../../../obsidian/",
           "../../../kit-obsidian/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/web",
+      "modules": [
+        "clipboard"
+      ],
+      "rewrite": [
+        [
+          "../pure/",
+          "./"
         ]
       ]
     }

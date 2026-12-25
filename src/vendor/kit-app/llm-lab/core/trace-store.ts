@@ -1,11 +1,11 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/core/trace-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/trace-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TraceRecord } from "./types";
 import type { SinkFile, VaultFileSink } from "../../../kit-obsidian/vault-file-sink";
 import { redactKeysInValue } from "../../../kit/redact";
 import { errorMessage } from "../../../kit/error-message";
-import { appendJsonl, removeJsonlRows } from "../../../kit/jsonl";
+import { appendJsonl, parseJsonl, removeJsonlRows, serializeJsonlLine } from "../../../kit/jsonl";
 import { isDayFile, planRotation, type DayFile, type DayFileLimits } from "../../../kit/rotation";
-import { redactPii } from "./redact-pii";
+import { createPiiRedactor, redactPii } from "./redact-pii";
 
 /** UTC-Folgetag als "YYYY-MM-DD" — Grundlage fuer den Mitternachts-Fallback in
  *  `removeRecord` (Befund M7). Reine Datumsarithmetik, kein `Date.now()`. */
@@ -41,6 +41,8 @@ export interface WriteOptions {
   redactPii?: boolean;
   /** Zusaetzliche Begriffe fuer die PII-Redaktion. Nur wirksam mit redactPii. */
   piiTerms?: string[];
+  /** Die Prompt-Fassung des Records: je Hash einmal abgelegt, mit derselben Redaktion, und entfernt, sobald kein Record mehr auf sie zeigt. */
+  prompt?: { hash: string; text: string };
 }
 
 /** Append-only JSONL-Log, eine Zeile je Aufruf.
@@ -117,12 +119,91 @@ export class TraceStore {
         const afterSecrets = redactKeysInValue(record, opts?.secrets ?? []);
         const safe = opts?.redactPii ? redactPii(afterSecrets, opts.piiTerms ?? []) : afterSecrets;
         await appendJsonl(this.sink, `${this.dir()}/${this.today()}.jsonl`, [safe]);
+        if (opts?.prompt) {
+          // Eigenes `try`: ein nicht schreibbarer Prompt-Text darf weder die Meldung noch die Rotation verhindern.
+          try {
+            await this.keepPrompt(opts.prompt, opts);
+          } catch (e) {
+            console.warn("LLM Lab: Prompt-Fassung konnte nicht gespeichert werden", e);
+          }
+        }
         this.meldeGeschrieben();
         await this.rotateNow();
       } catch (e) {
         console.warn("LLM Lab: Trace konnte nicht geschrieben werden", e);
       }
     });
+  }
+
+  private promptPath(): string {
+    return `${this.baseDir}/prompts.jsonl`;
+  }
+
+  private async readPrompts(): Promise<{ raw: string; texts: Map<string, string> }> {
+    const raw = await this.sink.read(this.promptPath());
+    const { rows } = parseJsonl<{ hash: string; text: string }>(raw, {
+      accept: (v) => {
+        const r = v as { hash?: unknown; text?: unknown } | null;
+        return typeof r?.hash === "string" && typeof r.text === "string" ? { hash: r.hash, text: r.text } : undefined;
+      },
+    });
+    return { raw, texts: new Map(rows.map((r) => [r.hash, r.text])) };
+  }
+
+  /** Die gespeicherten Prompt-Fassungen, Hash auf Text. */
+  async prompts(): Promise<Map<string, string>> {
+    let texts = new Map<string, string>();
+    await this.serialize(async () => { texts = (await this.readPrompts()).texts; });
+    return texts;
+  }
+
+  /** Löscht alle Prompt-Fassungen (Reiter „Vergleichen“ aus). Fehler werden geschluckt wie bei `rotate`. */
+  async removePrompts(): Promise<void> {
+    await this.serialize(async () => {
+      try {
+        if ((await this.sink.read(this.promptPath())) !== "") await this.sink.remove(this.promptPath());
+      } catch (e) {
+        console.warn("LLM Lab: Prompt-Fassungen konnten nicht geloescht werden", e);
+      }
+    });
+  }
+
+  /** Nur in der Kette rufen. Eine vorhandene Fassung bekommt die JETZIGE Schwärzung: nachträglich eingeschaltetes Maskieren wirkt auch auf sie,
+   *  ausgeschaltetes stellt nie Klartext wieder her (dann wird nur der gespeicherte Text nach Schlüsseln durchsucht). */
+  private async keepPrompt(prompt: { hash: string; text: string }, opts: WriteOptions): Promise<void> {
+    const { raw, texts } = await this.readPrompts();
+    const stored = texts.get(prompt.hash);
+    let text = redactKeysInValue(stored === undefined || opts.redactPii ? prompt.text : stored, opts.secrets ?? []);
+    if (opts.redactPii) text = createPiiRedactor(opts.piiTerms ?? []).text(text);
+    if (text === stored) return;
+    const row = { hash: prompt.hash, text };
+    if (stored === undefined) {
+      if (raw !== "" && !raw.endsWith("\n")) await this.sink.append(this.promptPath(), "\n");
+      await appendJsonl(this.sink, this.promptPath(), [row]);
+      return;
+    }
+    const rest = removeJsonlRows(raw, (v) => (v as { hash?: unknown } | null)?.hash === prompt.hash).text;
+    await this.sink.write(this.promptPath(), `${rest}${rest === "" || rest.endsWith("\n") ? "" : "\n"}${serializeJsonlLine(row)}`);
+  }
+
+  /** Entfernt Fassungen, auf die kein Record mehr zeigt: so gilt für sie dieselbe Aufbewahrung wie für die Aufzeichnungen.
+   *  Nur in der Kette rufen. */
+  private async prunePrompts(): Promise<void> {
+    try {
+      const { raw, texts } = await this.readPrompts();
+      if (texts.size === 0) return;
+      const used = new Set<unknown>();
+      for (const f of await this.sink.list(this.dir())) {
+        if (!isDayFile(f.name)) continue;
+        for (const row of parseJsonl<{ promptTemplateHash?: unknown } | null>(await this.sink.read(`${this.dir()}/${f.name}`)).rows) {
+          used.add(row?.promptTemplateHash);
+        }
+      }
+      const rest = removeJsonlRows(raw, (v) => !used.has((v as { hash?: unknown } | null)?.hash));
+      if (rest.removed > 0) await this.sink.write(this.promptPath(), rest.text);
+    } catch (e) {
+      console.warn("LLM Lab: Prompt-Fassungen konnten nicht aufgeraeumt werden", e);
+    }
   }
 
   /** Oeffentlich, damit ein Aufrufer (main.ts:onload) eine Rotation ausloesen kann, ohne
@@ -171,6 +252,7 @@ export class TraceStore {
       console.warn("LLM Lab: Rotation fehlgeschlagen", e);
       return { removed, error: errorMessage(e) };
     } finally {
+      if (removed.length > 0) await this.prunePrompts();
       // Auch ein abgebrochener Lauf hat entfernt, was in `removed` steht.
       if (removed.length > 0) this.meldeGeschrieben();
     }
@@ -205,6 +287,7 @@ export class TraceStore {
           if (ohne.removed === 0) continue;
           await this.sink.write(pfad, ohne.text);
           ok = true;
+          await this.prunePrompts();
           this.meldeGeschrieben();
           break;
         } catch (e) {

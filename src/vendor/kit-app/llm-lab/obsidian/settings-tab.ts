@@ -1,10 +1,13 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { App, PluginSettingTab, type Plugin, type SettingDefinitionItem } from "obsidian";
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { App, PluginSettingTab, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
+import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
+import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
 import { getLang, t } from "../../../kit/i18n";
 import { statusBarEnabled, statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
 import { pluginDir } from "../../../kit-obsidian/plugin-dir";
 import { lineListSettingDefinition } from "../../../kit-obsidian/line-list-setting";
 import { descRow } from "../../../kit-obsidian/setting-rows";
+import { applyDestructive, confirmAction } from "../../../kit-obsidian/confirm";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { BYTES_PER_MB, DEFAULT_SETTINGS, type LabSettings } from "../core/settings";
 import { parseNumeric } from "../../../kit/num";
@@ -15,6 +18,9 @@ export interface SettingsTabHost {
   settings: LabSettings;
   saveSettings(): Promise<void>;
   setStatusBarVisible(on: boolean): Promise<void>;
+  setCompareEnabled(on: boolean): Promise<void>;
+  compareConnection(): LlmConnection;
+  clearTestset(): Promise<void>;
 }
 
 /** Eine positive Zahl, sonst `null` — die Bedingung, unter der `keepDays`/`maxBytes`
@@ -56,6 +62,8 @@ export class LabSettingTab extends PluginSettingTab {
         return s.strictFolderExclusion;
       case "redactPiiInTrace":
         return s.redactPiiInTrace;
+      case "compareEnabled":
+        return s.compareEnabled;
       default:
         return undefined;
     }
@@ -87,6 +95,10 @@ export class LabSettingTab extends PluginSettingTab {
       case "redactPiiInTrace":
         s.redactPiiInTrace = Boolean(value);
         break;
+      case "compareEnabled":
+        await this.host.setCompareEnabled(Boolean(value));
+        this.update();
+        return;
       default:
         return;
     }
@@ -142,6 +154,14 @@ export class LabSettingTab extends PluginSettingTab {
         ],
       },
       {
+        kind: "fach", name: t("settings.areaCompare"), desc: t("settings.areaCompareDesc"),
+        items: [
+          { name: t("settings.compare.name"), desc: t("settings.compare.desc"), control: { type: "toggle", key: "compareEnabled" } },
+          ...(this.host.settings.compareEnabled ? [this.connectionRow()] : []),
+          this.testsetRow(),
+        ],
+      },
+      {
         kind: "storage",
         items: [
           // K5: 0 ist bei beiden Feldern kein gueltiger Wert, also traegt die Deklaration die Vorgabe.
@@ -162,6 +182,43 @@ export class LabSettingTab extends PluginSettingTab {
         ],
       },
     ];
+  }
+
+  /** Auch bei ausgeschaltetem Reiter: der Testsatz bleibt sonst liegen, ohne dass man ihn erreicht. */
+  private testsetRow(): SettingDefinitionItem {
+    return {
+      name: t("settings.testset.name"),
+      desc: t("settings.testset.desc"),
+      render: (setting: Setting) => {
+        setting.addButton((button) => {
+          applyDestructive(button);
+          button.setButtonText(t("settings.testset.button")).onClick(async () => {
+            const ok = await confirmAction(this.app, {
+              title: t("settings.testset.name"), message: t("settings.testset.confirm"),
+              confirmLabel: t("rate.deleteConfirm.cta"), cancelLabel: t("modal.cancel"),
+            });
+            if (ok) await this.host.clearTestset();
+          });
+        });
+      },
+    };
+  }
+
+  /** Quelle, Endpunkte und Anfrage-Werte des Kits; nur mit eingeschaltetem „Vergleichen“ (die Zeile fragt Modell-Listen ab). */
+  private connectionRow(): SettingDefinitionItem {
+    return {
+      name: t("settings.compareEndpoint.name"),
+      desc: t("settings.compareEndpoint.desc"),
+      aliases: ["api key", "api-key", "apikey", "token", "bearer", "temperature", "thinking", "sampling"],
+      render: (setting: Setting) => {
+        this.host.compareConnection().renderSettings(settingBodyHost(setting), { lang: getLang() === "de" ? "de" : "en" });
+      },
+    };
+  }
+
+  hide(): void {
+    if (this.host.settings.compareEnabled) this.host.compareConnection().hideSettings();
+    super.hide();
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {

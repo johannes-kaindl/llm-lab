@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/llm-lab/core/record.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/record.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ChatMessage, TraceExtras, TraceParams, TraceRecord, TraceToolCall } from "./types";
 import { fnv1a32Hex } from "../../../kit/fnv1a";
 import { isRecord } from "../../../kit/is-record";
@@ -13,11 +13,13 @@ export interface TraceInput extends TraceExtras {
   endpointUrl: string;
   messages: ChatMessage[];
   /** Der ueber Aufrufe hinweg STABILE Anteil des System-Prompts — ohne Retrieval-
-   *  Kontext, ohne Nutzereingabe. Nur Hash-Quelle: der Text selbst wandert nicht in
-   *  den Record (er steht ohnehin in `messages`). */
+   *  Kontext, ohne Nutzereingabe. Hash-Quelle: der Text selbst wandert nicht in
+   *  den Record; mit eingeschaltetem „Vergleichen“ legt der Store ihn je Fassung einmal ab. */
   promptTemplate?: string;
   /** s. TraceRecord.turnId — wird unveraendert durchgereicht. */
   turnId?: string;
+  /** s. TraceRecord.originDevice. */
+  originDevice?: string;
   content: string;
   reasoning?: string;
   finishReason?: string;
@@ -86,6 +88,7 @@ export function buildTraceRecord(input: TraceInput): TraceRecord {
     // Prompt-Fassungen (kein Krypto-Anspruch) — das TUT er nur, wenn der Aufrufer einen stabilen Text meldet.
     ...(input.promptTemplate ? { promptTemplateHash: fnv1a32Hex(input.promptTemplate) } : {}),
     ...(input.turnId ? { turnId: input.turnId } : {}),
+    ...(input.originDevice ? { originDevice: input.originDevice } : {}),
     messages: input.messages,
     response: {
       content: input.content,
