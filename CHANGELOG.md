@@ -6,7 +6,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- New **Compare** tab, off by default (setting **Compare tab**): send up to ten recordings or questions of your own with your current and your changed prompt, and pick the better answer without knowing which is which. **Reveal** then shows the result.
+- The Compare tab sends your prompts and test cases to the endpoint under **Endpoint for comparisons** after you confirm a dialog that names the address, the model and the number of requests. Before that, it only checks whether the endpoint answers. Recordings from another or an unknown machine need a second confirmation.
+- With the tab on, each prompt version that a plugin reports is stored next to the recordings. It is removed together with its last recording, and all of them when you turn the tab off. Test cases stay until you remove them, delete the recording they came from, or use **Delete test set** in the settings.
 - Plugin API: a plugin can report the notes behind its system prompt (`promptPaths`).
+
+### Fixed
+
+- If the plugin's `data.json` is damaged or half written when Obsidian starts, recordings are no longer deleted on their own, neither at the start nor after new ones. Before, everything older than the default seven days went. The settings show the defaults in this state: restore the file, or set **Keep traces for (days)** first, because the first setting you change makes the limits shown there apply again.
+- A setting you change while settings from another device arrive through sync is no longer set back to the older value.
+- The tabs in the LLM Lab view no longer show a button background on desktop.
+
+### Security
+
+- Notes whose text is in the system prompt, such as skills, a role or a memory note, now count for **Never record notes from these folders** if the calling plugin reports them. With **Strict folder exclusion** off, they count only if no other note was involved.
+- Ratings you save, and recordings when **Mask personal data in raw traces too** is on, now also mask API keys of Google, Groq, Hugging Face, xAI and GitLab, passwords behind a label such as `password:`, `Authorization: Basic` headers, `api_key` and `client_secret` fields, and passwords after `curl -u` or `--password`. They are recognised by their form, so a short value or one without a digit can still be missed.
 
 ## [0.16.1] — 2026-12-23
 
