@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Plugins can report the notes behind their system prompt (`promptPaths`: skills, a role, a memory note). An excluded one keeps the call out of the log; with “Strict folder exclusion” off it counts only if no other note was involved.
+
 ## [0.16.1] — 2026-12-23
 
 ### Changed
