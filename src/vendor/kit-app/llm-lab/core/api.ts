@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { buildTraceRecord } from "./record";
 import { LAB_API_VERSION, type LabApi, type LabLogInput } from "../../../kit-obsidian/lab-client";
 import { shouldLog, type LabSettings } from "./settings";
@@ -69,12 +69,12 @@ export function createLlmLabApi(deps: ApiDeps): LlmLabApi {
         }
         if (!shouldLog(input, deps.paused(), deps.settings())) return id;
         const settings = deps.settings();
-        // `secrets` und `contextPaths` sind Steuerdaten DIESES Aufrufs, kein
+        // `secrets`, `contextPaths` und `promptPaths` sind Steuerdaten DIESES Aufrufs, kein
         // Record-Inhalt — explizit heraustrennen, statt darauf zu vertrauen, dass
         // buildTraceRecord sie ohnehin ignoriert, weil es Feld fuer Feld baut. Ein
         // spaeteres `...input`-Spread im Builder waere sonst ein stiller Leak.
-        // (`_contextPaths` wird nur herausgetrennt, nie gelesen.)
-        const { secrets: aufrufSchluessel, contextPaths: _contextPaths, ...traceInput } = input;
+        // (`_contextPaths` und `_promptPaths` werden nur herausgetrennt, nie gelesen.)
+        const { secrets: aufrufSchluessel, contextPaths: _contextPaths, promptPaths: _promptPaths, ...traceInput } = input;
         // Gerät und Prompt-Text braucht nur „Vergleichen“; ab Werk aus bleibt die Ablage, wie sie war.
         const device = settings.compareEnabled ? deps.device?.() : null;
         const record = buildTraceRecord({ ...traceInput, id, ts: deps.now(), ...(device ? { originDevice: device } : {}) });

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/compare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/compare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** „Vergleichen“ (Stufe 1): zwei Prompt-Fassungen blind gegeneinander. Hier liegt alles ohne Obsidian: welche Aufzeichnungen sich wiederholen
  *  lassen, wie aus einem Testfall die Nachrichten je Fassung werden, welcher Zielrechner „ein anderer“ ist und was die Urteile ergeben. */
 import { isLoopbackHost } from "../../../kit/loopback";

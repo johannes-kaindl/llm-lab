@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/redact-pii.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/redact-pii.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** PII-Redaktion fuer TraceRecords: dünner Mantel um den Kit-Redaktor.
  *
  *  Die Muster, die Reihenfolge (EMAIL, IBAN, PHONE, URLCRED, dann eigene Begriffe), die
@@ -17,16 +17,8 @@
  *  PHONE-Muster faelschlich traefe und dabei den Record unbemerkt beschaedigen wuerde. */
 
 import { createPiiRedactor as createKitPiiRedactor, redactText } from "../../../kit/redact";
-import { isRecord } from "../../../kit/is-record";
+import { mapTexts } from "../../../kit/map-texts";
 import type { TraceParams, TraceRecord } from "./types";
-
-/** Jeden Textwert in einem JSON-Wert ersetzen; Zahlen (`seed`) bleiben, das PHONE-Muster traefe sie sonst. */
-function mapTexts(value: unknown, redact: (s: string) => string): unknown {
-  if (typeof value === "string") return redact(value);
-  if (Array.isArray(value)) return value.map((v) => mapTexts(v, redact));
-  if (!isRecord(value)) return value;
-  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mapTexts(v, redact)]));
-}
 
 export interface PiiRedactor {
   /** Redigiert die Textfelder eines Records. */
@@ -56,6 +48,7 @@ export function createPiiRedactor(extra: string[]): PiiRedactor {
           : {}),
       },
       ...(record.error !== undefined ? { error: redact(record.error) } : {}),
+      // Nur die Texte: Zahlen (`seed`) traefe das PHONE-Muster sonst.
       ...(record.params !== undefined ? { params: mapTexts(record.params, redact) as TraceParams } : {}),
       ...(record.toolCalls !== undefined
         ? {

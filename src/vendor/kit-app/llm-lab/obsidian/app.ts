@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
@@ -23,6 +23,7 @@ import { ComparePanel, type ComparePanelHost } from "./compare-panel";
 import { TestsetStore } from "../core/testset-store";
 import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { loadOrCreateDeviceId } from "../../../kit-obsidian/device-files";
+import { settingsUnread } from "../../../kit-obsidian/external-settings";
 
 export class LlmLabApp {
   settings: LabSettings = DEFAULT_SETTINGS;
@@ -55,7 +56,8 @@ export class LlmLabApp {
       base,
       // Getter statt Snapshot: eine Aenderung an keepDays/maxBytes in den Einstellungen
       // greift damit sofort beim naechsten Rotationslauf statt erst nach einem Neustart.
-      () => ({ keepDays: this.settings.keepDays, maxBytes: this.settings.maxBytes }),
+      // War data.json beim Start nicht lesbar, stehen hier Vorgaben: sie sagen nichts über die gewählte Aufbewahrung. Dann gilt keine Grenze, auch beim Aufräumen nach jeder neuen Aufzeichnung.
+      () => (settingsUnread(plugin) ? { keepDays: Infinity, maxBytes: Infinity } : { keepDays: this.settings.keepDays, maxBytes: this.settings.maxBytes }),
       // UTC mit Absicht (nicht `localDate`): der Dateiname gehoert zu `record.ts` (ISO, UTC); `TraceReader.dayOf` und der Folgetag-Rueckfall
       // in `removeRecord` setzen denselben Kalender voraus, und vorhandene Dateien heissen so. Die Dateien liegen im Plugin-Ordner, niemand liest sie als Tagesnotiz.
       () => new Date().toISOString().slice(0, 10),
@@ -63,9 +65,12 @@ export class LlmLabApp {
     // Ein Rotationslauf beim Start, unabhaengig von jedem Schreibvorgang — sonst raeumt
     // ein pausiertes/deaktiviertes Plugin (oder eines, das schlicht eine Weile nicht
     // benutzt wird) nie etwas weg, egal wie kurz "Traces aufbewahren (Tage)" gesetzt ist.
-    await this.store.rotate();
-    // Der Schalter kann bei geschlossener App ausgegangen sein (data.json per Sync).
-    if (!this.settings.compareEnabled) await this.store.removePrompts();
+    // War data.json nicht lesbar, stehen hier Vorgaben: sie sagen nichts über die gewählte Aufbewahrung, also wird nichts gelöscht.
+    if (!settingsUnread(plugin)) {
+      await this.store.rotate();
+      // Der Schalter kann bei geschlossener App ausgegangen sein (data.json per Sync).
+      if (!this.settings.compareEnabled) await this.store.removePrompts();
+    }
 
     this.dataset = new DatasetStore(sink, base);
     this.reader = new TraceReader(sink, base);

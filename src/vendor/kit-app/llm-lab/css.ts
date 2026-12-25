@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LLM Lab — die eigenen CSS-Regeln des Plugins (Praefix `llm-lab-`). Das Kit injiziert kein CSS: das Plugin schreibt `styles.css` aus `HUB_CSS`, `CHAT_HOST_CSS` (die Ansicht benutzt beide Bausteine)
 // `MODAL_TITLE_CSS`, `COLLAPSIBLE_CSS`, `SETTING_BODY_HOST_CSS`, `ENDPOINT_LIST_CSS`, `REQUEST_SECTION_CSS`, `STATUS_INDICATOR_CSS`, `REDLINE_CSS` (Reiter „Vergleichen“ und seine Einstellungen)
 // und `LLM_LAB_CSS`; sein Verdrahtungstest (`kit-css`) verlangt jede der Konstanten wortgleich, so driftet die Kopie nicht still. Reines Literal, nur Theme-Variablen (UI-STANDARD §3).

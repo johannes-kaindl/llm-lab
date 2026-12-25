@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, setIcon, type App } from "obsidian";
 import { localTime } from "../../../kit/local-stamp";
 import { t } from "../../../kit/i18n";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { LabLogInput, LabToolCall } from "../../../kit-obsidian/lab-client";
 
 export interface ChatMessage {

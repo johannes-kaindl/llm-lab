@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/obsidian/compare-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/obsidian/compare-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Der eine Ort in LLM Lab, an dem Inhalte das Gerät verlassen: ein Vergleichslauf an genau den Endpunkt, den die Nachfrage genannt hat. */
 import { errorMessage } from "../../../kit/error-message";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";

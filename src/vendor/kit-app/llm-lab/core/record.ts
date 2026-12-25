@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/record.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/record.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ChatMessage, TraceExtras, TraceParams, TraceRecord, TraceToolCall } from "./types";
 import { fnv1a32Hex } from "../../../kit/fnv1a";
 import { isRecord } from "../../../kit/is-record";
@@ -39,7 +39,7 @@ function hostOf(url: string): string {
 }
 
 /** `params` und `toolCalls` kommen ohne Typpruefung ueber die Plugin-Grenze: behalten wird, was als JSON bestehen kann. Was nicht
- *  geht (Zyklus, BigInt), faellt als Feld weg, nie der ganze Record. */
+ *  geht (Zyklus, BigInt), faellt als Feld weg, nie der ganze Record. Kein `stringOr` aus code-kit: was kein Text ist, wird hier serialisiert, nicht ersetzt. */
 function asText(value: unknown): string | undefined {
   if (typeof value === "string") return value;
   try {

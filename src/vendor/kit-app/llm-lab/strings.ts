@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von LLM Lab (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). Die Schluesselmengen und Platzhalter prueft `tests/apps/llm-lab/strings.test.ts`. */
 export const LLM_LAB_STRINGS_EN: Record<string, string> = {
   "view.tab.compare": "Compare",
@@ -90,7 +90,7 @@ export const LLM_LAB_STRINGS_EN: Record<string, string> = {
   "settings.excludedFolders.name": "Never record notes from these folders",
   "settings.excludedFolders.desc": "One folder path per line, e.g. Private. Subfolders are included.",
   "settings.strictFolders.name": "Strict folder exclusion",
-  "settings.strictFolders.desc": "On: a single excluded note prevents the whole call from being recorded. Off: the call is only skipped when every note involved is excluded.",
+  "settings.strictFolders.desc": "On: a single excluded note prevents the whole call from being recorded. Off: the call is only skipped when every note involved is excluded. Notes that only feed the system prompt, such as skills, a role or a memory note, then count only if no other note was involved.",
   "settings.folderFilterLimits.name": "What the folder filter can and cannot see",
   "settings.folderFilterLimits": "The filter only applies to calls that tell LLM Lab which notes went into them — the boundary runs per CALL, not per plugin. A call that sends no paths is recorded as before, even from a plugin that usually does report: a chat with no context notes attached reports nothing, because no note was involved.",
   "settings.customPii.name": "Additional terms to mask",
@@ -230,7 +230,7 @@ export const LLM_LAB_STRINGS_DE: Record<string, string> = {
   "settings.excludedFolders.name": "Notizen aus diesen Ordnern nie mitschreiben",
   "settings.excludedFolders.desc": "Ein Ordnerpfad je Zeile, z. B. Privat. Unterordner zählen mit.",
   "settings.strictFolders.name": "Strenger Ordner-Ausschluss",
-  "settings.strictFolders.desc": "An: eine einzige ausgeschlossene Notiz verhindert den ganzen Aufruf. Aus: der Aufruf entfällt nur, wenn ALLE beteiligten Notizen ausgeschlossen sind.",
+  "settings.strictFolders.desc": "An: eine einzige ausgeschlossene Notiz verhindert den ganzen Aufruf. Aus: der Aufruf entfällt nur, wenn ALLE beteiligten Notizen ausgeschlossen sind. Notizen, die nur im System-Prompt stehen (Skills, Rolle, Gedächtnis), zählen dann nur, wenn keine andere Notiz beteiligt war.",
   "settings.folderFilterLimits.name": "Was der Ordner-Filter sieht und was nicht",
   "settings.folderFilterLimits": "Der Filter greift nur bei Aufrufen, die dem LLM Lab mitteilen, welche Notizen eingeflossen sind — die Grenze läuft je AUFRUF, nicht je Plugin. Ein Aufruf ohne Pfade wird wie bisher mitgeschrieben, auch von einem Plugin, das sonst meldet: ein Chat ohne angehängte Kontextnotizen meldet nichts, weil keine Notiz beteiligt war.",
   "settings.customPii.name": "Zusätzliche Begriffe maskieren",

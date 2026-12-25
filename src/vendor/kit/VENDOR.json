@@ -1,10 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.143.0",
-  "sha": "420e08c",
+  "version": "0.145.0",
+  "sha": "0a21b37",
   "vendored": "local-stamp.ts, folder-scope.ts, fold-case.ts, i18n.ts, redact.ts, rel-path.ts, split-list.ts, ensure-dir.ts, fnv1a.ts, jsonl.ts, rotation.ts, regexp-escape.ts, settings.ts, num.ts, error-message.ts, is-record.ts, cli-contract.ts, visible-line.ts, iso-date.ts, filename-template.ts, frontmatter-field.ts, list-summary.ts, string-list.ts, timeout.ts, validate-input.ts, anthropic-wire.ts, backend-probe.ts, bytes-equal.ts, bytes-hex.ts, capabilities.ts, embed-prefix.ts, embeddings-client.ts, endpoint.ts, endpoint_config.ts, endpoint_diagnostics.ts, error_body.ts, llm-answer.ts, loopback.ts, model-choice.ts, model-context.ts, model-list-cache.ts, race-abort.ts, reasoning.ts, sampling-profiles.ts, secrets.ts, sse.ts, text-clip.ts, think-splitter.ts, word-diff.ts, data-url.ts, clipboard.ts",
   "license": "AGPL-3.0-or-later",
-  "obsidian_kit_version": "0.166.0",
-  "obsidian_kit_sha": "a8810a1",
-  "obsidian_kit_vendored": "vault-path.ts, output-target.ts, shared-settings.ts, endpoint-origin.ts, endpoint-secret-hook.ts, endpoint-source.ts, override-guard.ts, unknown-overrides.ts"
+  "obsidian_kit_version": "0.169.0",
+  "obsidian_kit_sha": "2ca6f17",
+  "obsidian_kit_vendored": "vault-path.ts, output-target.ts, shared-settings.ts, endpoint-origin.ts, endpoint-secret-hook.ts, endpoint-source.ts, override-guard.ts, unknown-overrides.ts, map-texts.ts"
 }

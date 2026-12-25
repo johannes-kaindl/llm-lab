@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.166.0, src/apps/llm-lab/core/testset-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/testset-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TraceSink } from "./trace-store";
 import type { TestCase } from "./compare";
 import type { ChatMessage } from "./types";
