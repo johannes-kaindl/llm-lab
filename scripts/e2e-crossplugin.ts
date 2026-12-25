@@ -118,7 +118,7 @@ const ask = async (frage: string) => {
   await cdp.evaluate(`
     await app.commands.executeCommandById("vault-retrieval:open-vault-chat");
     await new Promise(r => setTimeout(r, 1200));
-    const ta = document.querySelector(".vault-rag-chat-input");
+    const ta = document.querySelector(".okit-chat-input");
     ta.value = ${JSON.stringify(frage)};
     ta.dispatchEvent(new Event("input", { bubbles: true }));
   `);
@@ -126,9 +126,9 @@ const ask = async (frage: string) => {
     `const n = document.querySelectorAll(".vault-rag-ctx-chip").length; return n > 0 ? n : null;`,
     30_000, 500).catch(() => 0);
   console.log(`    (Kontext-Panel: ${chips} Notiz(en) recherchiert)`);
-  await cdp.evaluate(`document.querySelector(".vault-rag-chat-send").click(); return 1;`);
+  await cdp.evaluate(`document.querySelector(".okit-chat-send").click(); return 1;`);
   return pollUntil(cdp,
-    `const w = document.querySelector(".vault-rag-chat-working"); return !!w && /✓/.test(w.textContent || "");`,
+    `const w = document.querySelector(".okit-chat-status"); return !!w && /✓/.test(w.textContent || "");`,
     240_000, 1_000).then(() => true).catch(() => false);
 };
 
