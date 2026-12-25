@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-25
+
 ### Added
 
 - New **Compare** tab, off by default (setting **Compare tab**): send up to ten recordings or questions of your own with your current and your changed prompt, and pick the better answer without knowing which is which. **Reveal** then shows the result.

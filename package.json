@@ -1,6 +1,6 @@
 {
   "name": "llm-lab",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "description": "Record your plugins' LLM calls in your vault. Sends nothing on its own, only when you press Compare.",
   "type": "module",
   "scripts": {

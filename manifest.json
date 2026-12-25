@@ -1,7 +1,7 @@
 {
   "id": "llm-lab",
   "name": "LLM Lab",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "minAppVersion": "1.16.2",
   "description": "Record your plugins' LLM calls in your vault. Sends nothing on its own, only when you press Compare.",
   "author": "Johannes Kaindl",
