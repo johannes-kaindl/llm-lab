@@ -107,6 +107,26 @@ Sieben neue Punkte für die Bewertungs-Ansicht — Sektionsnummerierung folgt de
 - Punkt 22 suchte den destruktiven Bestätigungs-Knopf nur über `.mod-warning` — `applyDestructive` (Kit) schreibt ab Obsidian 1.13 `mod-destructive` und fällt erst darunter auf `mod-warning` zurück (UI-STANDARD §7, dort bereits an zwei anderen Repos gemessen). Auf 1.14.2 blieb der Klick wirkungslos, der Punkt lief in den Timeout. Selektor auf beide Klassen erweitert.
 - Zusätzlich: der bestehende Vertragspunkt 1 prüfte `apiVersion === 3` — Task 1 dieses Plans hatte `LLM_LAB_API_VERSION` bereits auf 4 gehoben, der Treiber trägt die Zahl aber als eigene Kopie (Kommentar an der Stelle sagt das selbst: „muss bei jedem Bump manuell nachziehen") und wurde in Task 1s Dateiliste nicht mitgeführt. Nachgezogen.
 
+## Prüfpunkte des Reiters „Vergleichen“ (Welle 50)
+
+Der Endpunkt ist der LLM-Stub im Treiber-Prozess auf 127.0.0.1, nie ein echtes Modell. Der Reiter ist ab Werk aus; der Treiber schaltet ihn ein, misst und schaltet ihn wieder aus.
+
+| Prüfpunkt |
+|---|
+| Der Reiter Vergleichen ist ab Werk aus |
+| Eingeschaltet baut die offene Ansicht um (Reiter Vergleichen kommt) |
+| Eigene Frage ohne Aufzeichnungen: beide Fassungen gehen raus, bis zur Aufloesung blind |
+| Die Aufloesung ordnet die Antworten richtig zu und nennt ein Ergebnis |
+| Stopp bricht den laufenden Vergleich ab |
+| Anderer Host: zweite Nachfrage, Abbrechen sendet nichts |
+| localhost mit fremder Geraete-ID: zweite Nachfrage, Abbrechen sendet nichts |
+| localhost vom eigenen Geraet: keine zweite Nachfrage (Gegenprobe) |
+| Einstellungen mit Reiter an: kein waagrechter Ueberlauf |
+| Gegenprobe: die Ueberlauf-Messung sieht ein zu breites Element |
+| Ausgeschaltet baut die offene Ansicht um (Reiter Vergleichen geht) |
+| Testsatz loeschen steht bei ausgeschaltetem Reiter da, Abbrechen behaelt den Testsatz |
+| Testsatz loeschen entfernt nach der Rueckfrage testset.jsonl |
+
 ## Durchläufe
 
 | Datum | Obsidian | Ergebnis | Gegenprobe |
