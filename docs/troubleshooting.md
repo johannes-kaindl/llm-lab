@@ -70,6 +70,20 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Fix:** open the day's `.jsonl` file under `.obsidian/plugins/llm-lab/traces/` and remove or repair the broken lines.
 
+## LLM Lab does not start
+
+> LLM Lab has not started, because its settings file cannot be read (…).
+
+**Cause:** the plugin's `data.json` is damaged, only half synced or held by another program. Until it can be read, the view, the commands, the settings and the recording of calls are missing. The file stays as it is. If you closed the notice, **LLM Lab: Check settings file** in the command palette shows it again.
+
+**Fix:** if a sync is still running or another program is using the file, let it finish. Otherwise restore the file from a backup or from the version history of Obsidian Sync. LLM Lab then starts by itself.
+
+If there is no good version, press **Start over with default settings** in the notice. LLM Lab then records nothing until you turn that on again, and the existing traces stay. Before that, turn masking on again if you used it, and add your excluded folders and your own terms again. Your synced devices get the new settings too. The damaged file stays in the plugin folder as `data-unreadable-….json`. It can contain passwords or tokens, so delete it when you no longer need it.
+
+> LLM Lab: The damaged settings file could not be renamed, so nothing was changed (…).
+
+**Fix:** check whether the file is write-protected or in use by another program, then run **LLM Lab: Check settings file** and try again.
+
 ## Getting help
 
 Open an issue at <https://github.com/johannes-kaindl/llm-lab/issues>. Say which Obsidian version and platform you use, which plugin should have reported the call, what you did, and the exact text of any message.

@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+- After **Start over with default settings** no calls are recorded until you turn **Record LLM calls** on again, and existing recordings stay. The notice says so before you press the button.
+
+### Fixed
+
+- If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
+- With German as the language, the reason of a failed request in the Compare tab is now in German.
+
+### Security
+
+- The value of every field in JSON or YAML whose name says it is a secret (`"token": "…"`, `clientSecret`, `API_KEY`) is now masked, whatever the value looks like. This applies to ratings you save, to recordings when **Mask personal data in raw traces too** is on, and to what the Compare tab sends.
+
 ## [0.17.0] — 2026-12-25
 
 ### Added
