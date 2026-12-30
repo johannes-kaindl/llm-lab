@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/redact-pii.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/core/redact-pii.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** PII-Redaktion fuer TraceRecords: dünner Mantel um den Kit-Redaktor.
  *
  *  Die Muster, die Reihenfolge (EMAIL, IBAN, PHONE, URLCRED, dann eigene Begriffe), die
@@ -7,7 +7,7 @@
  *  (`createPiiRedactor`; urspruenglich diese Datei). Hier bleibt, was einen plugin-eigenen Typ
  *  traegt: welche Felder eines TraceRecord Text sind.
  *
- *  Vor den PII-Mustern laufen die Geheimnis-Regeln des Kits (`SECRET_REDACT_RULES`): ein Schluessel,
+ *  Vor den PII-Mustern laufen die weiten Geheimnis-Regeln des Kits (`WIDE_REDACT_RULES`): ein Schluessel,
  *  den jemand in einen Prompt eingefuegt hat, steht in keiner Token-Liste und bliebe sonst im Klartext.
  *
  *  Laeuft NUR ueber die text-tragenden Felder (messages[].content, response.content,
@@ -16,7 +16,7 @@
  *  `latencyMs`, `model` oder `endpointHost` sind Zifferngruppen bzw. Bezeichner, die das
  *  PHONE-Muster faelschlich traefe und dabei den Record unbemerkt beschaedigen wuerde. */
 
-import { createPiiRedactor as createKitPiiRedactor, redactText } from "../../../kit/redact";
+import { createPiiRedactor as createKitPiiRedactor, redactText, WIDE_REDACT_RULES } from "../../../kit/redact";
 import { mapTexts } from "../../../kit/map-texts";
 import type { TraceParams, TraceRecord } from "./types";
 
@@ -34,7 +34,7 @@ export function createPiiRedactor(extra: string[]): PiiRedactor {
   // Erst die Muster-Geheimnisse des Kits (Schluessel, Tokens, Bearer, PEM; sie stehen in keiner
   // Token-Liste), dann die PII-Muster mit ihrer record-weiten Nummerierung. Die Reihenfolge ist
   // gleichgueltig fuer die Nummern: die Geheimnis-Platzhalter tragen keine.
-  const redact = (t: string): string => kit.text(redactText(t).text);
+  const redact = (t: string): string => kit.text(redactText(t, WIDE_REDACT_RULES).text);
   return {
     text: redact,
     record: (record) => ({

@@ -190,12 +190,13 @@ button.okit-hub-more.is-hidden { display: none; }
   background: var(--background-secondary);
   border-radius: var(--radius-s);
 }
-.llm-lab-nachricht { margin-bottom: var(--size-4-3); }
 .llm-lab-rolle { color: var(--text-muted); font-size: var(--font-ui-smaller); text-transform: uppercase; }
 .llm-lab-inhalt { white-space: pre-wrap; word-break: break-word; }
 
-.llm-lab-extras { margin-top: var(--size-4-2); }
-.llm-lab-extras summary { color: var(--text-muted); font-size: var(--font-ui-smaller); cursor: pointer; }
+/* Sprungmarken ueber der Aufzeichnung; die Abschnitte selbst sind der Kit-Baustein okit-collapsible. */
+.llm-lab-spruenge { display: flex; flex-wrap: wrap; gap: var(--size-4-1); }
+.llm-lab-spruenge button { font-size: var(--font-ui-smaller); }
+.llm-lab-detail .okit-collapsible .okit-collapsible { margin-inline-start: var(--size-4-4); }
 .llm-lab-ergebnis { color: var(--text-muted); }
 
 .llm-lab-aktionen { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }

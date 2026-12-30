@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - An API key in the endpoint list of the Compare tab belongs to the server it was entered for. If the address of an entry changes to another server, for example through sync, the key is not sent there, and the row says which server it belongs to and offers **Use it here too**. A key that is set up already counts for the address in the settings at the first start of this version. The row also says when its key is not stored on this device.
 - The value of every field in JSON or YAML whose name says it is a secret (`"token": "…"`, `clientSecret`, `API_KEY`) is masked, whatever the value looks like. This applies to ratings you save, to recordings when **Mask personal data in raw traces too** is on, and to what the Compare tab sends.
 - While the LLM Endpoint Manager waits for readable settings, the Compare tab sends nothing and does not fall back to its own list of endpoints.
+- An error message about a failed request in the Compare tab names only the server, not the full address, which can contain a user name and a password.
 
 ### Changed
 

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { buildTraceRecord } from "./record";
 import { LAB_API_VERSION, type LabApi, type LabLogInput } from "../../../kit-obsidian/lab-client";
 import { shouldLog, type LabSettings } from "./settings";
@@ -35,6 +35,8 @@ export interface ApiDeps {
   secrets: () => string[];
   /** Kennung dieses Geräts, `null` wenn sie sich nicht festhalten lässt. */
   device?: () => string | null;
+  /** Ein Plugin hat einen Aufruf gemeldet, ob er mitgeschrieben wird oder nicht. */
+  reported?: (plugin: string) => void;
   now: () => string;
   newId: () => string;
 }
@@ -67,6 +69,7 @@ export function createLlmLabApi(deps: ApiDeps): LlmLabApi {
         if (!Array.isArray(input.messages)) {
           throw new TypeError("LLM Lab: log() erwartet messages als Array");
         }
+        if (typeof input.plugin === "string" && input.plugin !== "") deps.reported?.(input.plugin);
         if (!shouldLog(input, deps.paused(), deps.settings())) return id;
         const settings = deps.settings();
         // `secrets`, `contextPaths` und `promptPaths` sind Steuerdaten DIESES Aufrufs, kein

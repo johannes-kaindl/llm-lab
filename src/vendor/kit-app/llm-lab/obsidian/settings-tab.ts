@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { App, PluginSettingTab, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { App, Notice, Platform, PluginSettingTab, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
 import { getLang, t } from "../../../kit/i18n";
@@ -21,7 +21,15 @@ export interface SettingsTabHost {
   setCompareEnabled(on: boolean): Promise<void>;
   compareConnection(): LlmConnection;
   clearTestset(): Promise<void>;
+  reportingPlugins(): { id: string; name: string }[];
+  loadReportingPlugins(): Promise<boolean>;
+  openTraceFolder(): Promise<"opened" | "missing" | "failed">;
 }
+
+/** Feature-Kennung, unter der ein Plugin den Aufruf seines Verbindungstests meldet (ab Werk ausgeschlossen). */
+const PROBE_FEATURE = "settings-probe";
+/** Schluessel der Schalter je Plugin: dahinter die manifest-id. */
+const PLUGIN_KEY = "plugin:";
 
 /** Eine positive Zahl, sonst `null` — die Bedingung, unter der `keepDays`/`maxBytes`
  *  ueberhaupt sinnvoll sind (0 Tage hiesse „sofort loeschen", negativ ist unsinnig). */
@@ -38,6 +46,9 @@ function positiveNumber(value: unknown): number | null {
  * (zwölf Zeilen: Abschnitte, keine Unterseiten). K1: die drei Listen sind Kit-Zeilenlisten (ein Eintrag je Zeile).
  */
 export class LabSettingTab extends PluginSettingTab {
+  /** Die Plugin-ids, die die zuletzt gelesenen Definitionen zeigen. */
+  private listedPlugins = "";
+
   constructor(
     app: App,
     private readonly host: SettingsTabHost,
@@ -48,6 +59,8 @@ export class LabSettingTab extends PluginSettingTab {
 
   getControlValue(key: string): unknown {
     const s = this.host.settings;
+    if (key.startsWith(PLUGIN_KEY)) return !s.excludedPlugins.includes(key.slice(PLUGIN_KEY.length));
+    if (key === "recordProbes") return !s.excludedFeatures.includes(PROBE_FEATURE);
     switch (key as keyof LabSettings) {
       case "enabled":
         return s.enabled;
@@ -71,6 +84,19 @@ export class LabSettingTab extends PluginSettingTab {
 
   async setControlValue(key: string, value: unknown): Promise<void> {
     const s = this.host.settings;
+    /** Der Schalter heisst „mitschreiben“, die Liste „nicht mitschreiben“. */
+    const listed = (list: string[], entry: string, record: unknown): string[] =>
+      [...list.filter((x) => x !== entry), ...(record ? [] : [entry])];
+    if (key.startsWith(PLUGIN_KEY)) {
+      s.excludedPlugins = listed(s.excludedPlugins, key.slice(PLUGIN_KEY.length), value);
+      await this.host.saveSettings();
+      return;
+    }
+    if (key === "recordProbes") {
+      s.excludedFeatures = listed(s.excludedFeatures, PROBE_FEATURE, value);
+      await this.host.saveSettings();
+      return;
+    }
     switch (key as keyof LabSettings) {
       case "enabled":
         s.enabled = Boolean(value);
@@ -105,8 +131,68 @@ export class LabSettingTab extends PluginSettingTab {
     await this.host.saveSettings();
   }
 
+  /** Feature-Kennungen außer dem Verbindungstest, die ein älterer Stand im früheren Freitextfeld eingetragen hat. Die Zeile steht nur, solange es welche gibt. */
+  private featureRows(): SettingDefinitionItem[] {
+    const others = (): string[] => (this.host.settings.excludedFeatures ?? []).filter((f) => f !== PROBE_FEATURE);
+    if (others().length === 0) return [];
+    return [lineListSettingDefinition({
+      name: t("settings.excluded.name"), desc: t("settings.excluded.desc"), lang: getLang(),
+      value: () => others().join("\n"),
+      onChange: async (_text, entries) => {
+        const probe = this.host.settings.excludedFeatures.includes(PROBE_FEATURE) ? [PROBE_FEATURE] : [];
+        this.host.settings.excludedFeatures = [...probe, ...entries.filter((f) => f !== PROBE_FEATURE)];
+        await this.host.saveSettings();
+      },
+    })];
+  }
+
+  /** Ein Schalter je Plugin, das etwas gemeldet hat. Als Liste: sie zählt für die Gestalt der Seite als eine Zeile, gleich wie viele Plugins es sind. */
+  private pluginList(): SettingDefinitionItem {
+    return {
+      type: "list",
+      emptyState: t("settings.plugins.empty"),
+      items: this.reporting().map(({ id, name }) => ({
+        name,
+        ...(name !== id ? { desc: id } : {}),
+        control: { type: "toggle" as const, key: `${PLUGIN_KEY}${id}` },
+      })),
+    };
+  }
+
+  private reporting(): { id: string; name: string }[] {
+    const rows = this.host.reportingPlugins();
+    this.listedPlugins = rows.map((r) => r.id).join();
+    return rows;
+  }
+
+  /** Läuft beim Zeichnen, also bei jedem Zeigen der Seite: der Host liest die Definitionen dann nicht neu (gemessen an 1.15.1), und beim Start soll niemand alle Aufzeichnungen lesen.
+   *  Neu gelesen wird nur, wenn die Liste nicht mehr stimmt, sonst liefe das im Kreis. */
+  private refreshPlugins(): void {
+    void this.host.loadReportingPlugins()
+      .then(() => { if (this.host.reportingPlugins().map((r) => r.id).join() !== this.listedPlugins) this.update(); })
+      .catch((e: unknown) => console.warn("LLM Lab: Aufzeichnungen nicht lesbar, Plugin-Liste unvollstaendig", e));
+  }
+
+  /** Pfad und Hinweis, dazu am Desktop der Knopf, der den Ordner öffnet. */
+  private locationRow(): SettingDefinitionItem {
+    return {
+      name: t("settings.location.name"),
+      render: (setting: Setting) => {
+        this.refreshPlugins();
+        setting.setDesc(t("settings.location.desc", `${pluginDir(this.host.plugin)}/traces`));
+        if (Platform.isMobile) return;
+        setting.addButton((button) => {
+          button.setButtonText(t("settings.location.button")).onClick(async () => {
+            const result = await this.host.openTraceFolder();
+            if (result !== "opened") new Notice(t(result === "missing" ? "settings.location.missing" : "settings.location.failed"));
+          });
+        });
+      },
+    };
+  }
+
   /** Eine Kit-Zeilenliste über einem Listenfeld der Einstellungen (einen Eintrag je Zeile, gespeichert beim Verlassen). */
-  private list(key: "excludedFeatures" | "excludedFolders" | "customPiiTerms", name: string, desc: string): SettingDefinitionItem {
+  private list(key: "excludedFolders" | "customPiiTerms", name: string, desc: string): SettingDefinitionItem {
     return lineListSettingDefinition({
       name, desc, lang: getLang(),
       value: () => this.host.settings[key].join("\n"),
@@ -117,18 +203,19 @@ export class LabSettingTab extends PluginSettingTab {
     });
   }
 
-  /** Die Zeilen nach Bereichen. Die drei Hinweiszeilen (Ort der Daten, Grenzen der Maskierung, Grenzen des Ordner-Filters) stehen bei dem, wovon sie handeln. */
+  /** Die Zeilen nach Bereichen. Die Hinweiszeilen (Ort der Daten, Grenzen der Maskierung, Grenzen des Ordner-Filters) stehen bei dem, wovon sie handeln. */
   private areas(): SettingsArea[] {
     const positive = (v: number): string | void =>
       positiveNumber(v) !== null ? undefined : t("settings.positiveNumber");
-    const note = (nameKey: "settings.location.name" | "settings.redactionLimits.name" | "settings.folderFilterLimits.name", desc: () => string): SettingDefinitionItem =>
+    const note = (nameKey: "settings.plugins.note.name" | "settings.redactionLimits.name" | "settings.folderFilterLimits.name", desc: () => string): SettingDefinitionItem =>
       descRow(t(nameKey), desc);
     return [
       {
         kind: "fach", name: t("settings.areaTrace"), desc: t("settings.areaTraceDesc"),
         items: [
           { name: t("settings.enabled.name"), desc: t("settings.enabled.desc"), control: { type: "toggle", key: "enabled" } },
-          this.list("excludedFeatures", t("settings.excluded.name"), t("settings.excluded.desc")),
+          { name: t("settings.probes.name"), desc: t("settings.probes.desc"), control: { type: "toggle", key: "recordProbes" } },
+          ...this.featureRows(),
           this.list("excludedFolders", t("settings.excludedFolders.name"), t("settings.excludedFolders.desc")),
           // Steht UNTER der Liste, nicht darueber: dieser Schalter ist ihr Modifikator,
           // nicht ihr Aktivator — anders als redactPiiInTrace, das VOR customPiiTerms
@@ -138,6 +225,10 @@ export class LabSettingTab extends PluginSettingTab {
           // Plugin Pfade meldet — wer das nicht weiss, haelt den Ausschluss fuer eine Zusage ueber alle Plugins hinweg.
           note("settings.folderFilterLimits.name", () => t("settings.folderFilterLimits")),
         ],
+      },
+      {
+        kind: "fach", name: t("settings.areaPlugins"),
+        items: [note("settings.plugins.note.name", () => t("settings.plugins.note")), this.pluginList()],
       },
       {
         kind: "fach", name: t("settings.areaPrivacy"), desc: t("settings.areaPrivacyDesc"),
@@ -168,7 +259,7 @@ export class LabSettingTab extends PluginSettingTab {
           { name: t("settings.keepDays.name"), control: { type: "number", key: "keepDays", validate: positive, defaultValue: DEFAULT_SETTINGS.keepDays } },
           { name: t("settings.maxBytes.name"), control: { type: "number", key: "maxBytes", validate: positive, defaultValue: DEFAULT_SETTINGS.maxBytes / BYTES_PER_MB } },
           // Inhaltlich verbindlich: sagt, WO die Daten liegen (im Vault, Sync/Backup ist Sache der eigenen Konfiguration) — kein Nebensatz, eine eigene Zeile.
-          note("settings.location.name", () => t("settings.location.desc", pluginDir(this.host.plugin))),
+          this.locationRow(),
         ],
       },
       {

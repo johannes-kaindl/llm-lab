@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { filesystemPath, isInFolder } from "../../../kit/folder-scope";
 import { mergeSettings } from "../../../kit/settings";
 import type { EndpointConfig } from "../../../kit/endpoint_config";
@@ -11,6 +11,8 @@ export interface LabSettings {
   maxBytes: number;
   /** Feature-Kennungen, die nie mitgeschrieben werden (z.B. der Endpunkt-Testknopf). */
   excludedFeatures: string[];
+  /** Manifest-ids der Plugins, deren Aufrufe nicht mitgeschrieben werden (Schalter je Plugin). Vorhandene Aufzeichnungen bleiben. */
+  excludedPlugins: string[];
   /** Zusaetzliche Zeichenketten, die als PII behandelt werden. */
   customPiiTerms: string[];
   /** Strengere Politik: schon den rohen Trace PII-redigieren. Standard aus —
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: LabSettings = {
   keepDays: 7,
   maxBytes: 20 * BYTES_PER_MB,
   excludedFeatures: ["settings-probe"],
+  excludedPlugins: [],
   customPiiTerms: [],
   redactPiiInTrace: false,
   excludedFolders: [],
@@ -50,6 +53,10 @@ export const DEFAULT_SETTINGS: LabSettings = {
   compareChoice: {},
 };
 
+/** Nach einem Neubeginn mit Standardwerten: Aufbewahrung und ausgeschlossene Ordner sind verloren. Nichts wird mitgeschrieben, und beide Grenzen liegen so hoch, dass keine vorhandene Aufzeichnung darunter fällt.
+ *  Hohe Zahlen statt eines eigenen Merkers: man sieht sie in den Einstellungen, und auch eine ältere Version auf einem anderen Gerät löscht damit nichts. */
+export const AFTER_START_OVER = { enabled: false, keepDays: 3650, maxBytes: 100_000 * BYTES_PER_MB } satisfies Partial<LabSettings>;
+
 /** Die gespeicherten Daten als Settings: Defaults darunter (Kit `mergeSettings`, Listen des Defaults werden kopiert), ein Schluessel, der in einer alten `data.json` fehlt, bekommt seinen Standard (die Statusleiste
  *  startet an, ein gespeichertes `false` bleibt aus); `showStatusBar` gilt nur als Boolean. */
 export function loadLabSettings(raw: unknown): LabSettings {
@@ -57,6 +64,8 @@ export function loadLabSettings(raw: unknown): LabSettings {
   const merged = mergeSettings(DEFAULT_SETTINGS, raw);
   // Die frühere Vorgabe (20 MiB) stünde im MB-Feld als 20.97: nur genau dieser unberührte Wert wird zur neuen Vorgabe, jeder andere bleibt.
   if (merged.maxBytes === 20 * 1024 * 1024) merged.maxBytes = DEFAULT_SETTINGS.maxBytes;
+  const excludedPlugins: unknown = merged.excludedPlugins;
+  merged.excludedPlugins = Array.isArray(excludedPlugins) ? excludedPlugins.filter((id): id is string => typeof id === "string") : [];
   return { ...merged, compareEnabled: merged.compareEnabled === true, compareChoice: sanitizeChoice(merged.compareChoice), showStatusBar: typeof merged.showStatusBar === "boolean" ? merged.showStatusBar : DEFAULT_SETTINGS.showStatusBar };
 }
 
@@ -72,7 +81,7 @@ const isPathList = (v: unknown): v is string[] => Array.isArray(v);
  *  ausgeschlossen ist, und zerfiele beim Vergleich in Buchstaben. `null` zählt wie ein fehlendes Feld.
  *
  *  `promptPaths` (Notizen im System-Prompt) sind bei fast jedem Aufruf dabei. Zählten sie im nicht strengen Fall wie `paths`, würde eine offene
- *  Gedächtnis-Notiz ein Gespräch über eine private Notiz zur Aufzeichnung freigeben. Sie können deshalb nur ausschließen, nie freigeben. */
+ *  Gedächtnis-Notiz ein Gespräch über eine private Notiz zur Aufzeichnung freigeben. Neben `paths` können sie deshalb nur ausschließen, nie freigeben; ohne `paths` entscheiden sie allein. */
 export function pathsExcluded(paths: string[] | undefined, s: LabSettings, promptPaths?: string[]): boolean {
   // Die Ordner-Einstellung wird HIER getrimmt (das Kit trimmt nicht: sonst schlösse „Privat “ still nichts mehr aus), leere Zeilen fliegen raus,
   // BEVOR verglichen wird: ein leerer String wäre als Präfix auf jedem Pfad wahr und machte aus einem Tippfehler ein stummes Plugin.
@@ -100,6 +109,7 @@ export function pathsExcluded(paths: string[] | undefined, s: LabSettings, promp
  *  `LabLogInput`: die Entscheidung gehoert in den obsidian-freien Kern. */
 export interface LogDecisionInput {
   feature: string;
+  plugin?: string;
   contextPaths?: string[];
   promptPaths?: string[];
 }
@@ -110,9 +120,10 @@ export interface LogDecisionInput {
  *  Beide Ausschlussarten stehen bewusst in EINER Funktion. Zwei getrennte, die jeder
  *  Aufrufer selbst kombinieren muss, sind die Fehlerklasse, bei der eine Schicht
  *  spaeter vergessen wird. Auswertung kurzschliessend in dieser Reihenfolge:
- *  enabled → paused → feature → Pfade. */
+ *  enabled → paused → Plugin → feature → Pfade. */
 export function shouldLog(input: LogDecisionInput, paused: boolean, s: LabSettings): boolean {
   if (!s.enabled || paused) return false;
+  if (input.plugin !== undefined && s.excludedPlugins.includes(input.plugin)) return false;
   if (s.excludedFeatures.includes(input.feature)) return false;
   return !pathsExcluded(input.contextPaths, s, input.promptPaths);
 }

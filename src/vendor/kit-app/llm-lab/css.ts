@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LLM Lab — die eigenen CSS-Regeln des Plugins (Praefix `llm-lab-`). Das Kit injiziert kein CSS: das Plugin schreibt `styles.css` aus `HUB_CSS`, `CHAT_HOST_CSS` (die Ansicht benutzt beide Bausteine)
 // `MODAL_TITLE_CSS`, `COLLAPSIBLE_CSS`, `SETTING_BODY_HOST_CSS`, `ENDPOINT_LIST_CSS`, `REQUEST_SECTION_CSS`, `STATUS_INDICATOR_CSS`, `REDLINE_CSS` (Reiter „Vergleichen“ und seine Einstellungen)
 // und `LLM_LAB_CSS`; sein Verdrahtungstest (`kit-css`) verlangt jede der Konstanten wortgleich, so driftet die Kopie nicht still. Reines Literal, nur Theme-Variablen (UI-STANDARD §3).
@@ -40,12 +40,13 @@ export const LLM_LAB_CSS = DROPDOWN_MEASURE_CSS + `
   background: var(--background-secondary);
   border-radius: var(--radius-s);
 }
-.llm-lab-nachricht { margin-bottom: var(--size-4-3); }
 .llm-lab-rolle { color: var(--text-muted); font-size: var(--font-ui-smaller); text-transform: uppercase; }
 .llm-lab-inhalt { white-space: pre-wrap; word-break: break-word; }
 
-.llm-lab-extras { margin-top: var(--size-4-2); }
-.llm-lab-extras summary { color: var(--text-muted); font-size: var(--font-ui-smaller); cursor: pointer; }
+/* Sprungmarken ueber der Aufzeichnung; die Abschnitte selbst sind der Kit-Baustein okit-collapsible. */
+.llm-lab-spruenge { display: flex; flex-wrap: wrap; gap: var(--size-4-1); }
+.llm-lab-spruenge button { font-size: var(--font-ui-smaller); }
+.llm-lab-detail .okit-collapsible .okit-collapsible { margin-inline-start: var(--size-4-4); }
 .llm-lab-ergebnis { color: var(--text-muted); }
 
 .llm-lab-aktionen { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }

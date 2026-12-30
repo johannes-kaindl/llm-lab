@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/obsidian/compare-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/obsidian/compare-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Reiter „Vergleichen“ (Stufe 1): Prompt ändern, Testfälle anhaken, Ziel bestätigen, blind wählen, am Ende auflösen. */
 import { setIcon, type App } from "obsidian";
-import { t } from "../../../kit/i18n";
+import { transportErrorSentence } from "../../../kit-obsidian/transport-error-texts";
+import { getLang, t } from "../../../kit/i18n";
 import { errorMessage } from "../../../kit/error-message";
 import { wordDiffSegments, diffWords } from "../../../kit/word-diff";
 import { confirmAction } from "../../../kit-obsidian/confirm";
@@ -358,7 +359,7 @@ export class ComparePanel implements HubPanel<"compare"> {
     const run = this.run;
     if (!run) return;
     for (const f of run.failures) {
-      this.resultEl.createDiv({ cls: "llm-lab-hinweis", text: t("compare.caseFailed", questionOf(f.testCase).slice(0, 60), f.detail) });
+      this.resultEl.createDiv({ cls: "llm-lab-hinweis", text: t("compare.caseFailed", questionOf(f.testCase).slice(0, 60), transportErrorSentence(f.detail, getLang()) ?? f.detail) });
     }
     run.trials.forEach((trial, i) => this.renderTrial(trial, i));
     if (run.trials.length === 0) return;

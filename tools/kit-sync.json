@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.169.0"
+      "ref": "0.173.0"
     },
     "code-kit": {
-      "ref": "0.145.0"
+      "ref": "0.152.0"
     }
   },
   "targets": [
@@ -62,7 +62,11 @@
         "text-clip",
         "think-splitter",
         "word-diff",
-        "data-url"
+        "data-url",
+        "model-profiles",
+        "read-value",
+        "run-exclusive",
+        "sha256"
       ]
     },
     {
@@ -78,7 +82,8 @@
         "endpoint-source",
         "override-guard",
         "unknown-overrides",
-        "map-texts"
+        "map-texts",
+        "plugin-id"
       ],
       "rewrite": [
         [
@@ -141,7 +146,13 @@
         "shortcuts-bridge",
         "desktop-require",
         "dropdown-measure",
-        "safe-redirect-request"
+        "safe-redirect-request",
+        "device-store",
+        "key-servers",
+        "plugin-host",
+        "settings-file-notices",
+        "share-export",
+        "transport-error-texts"
       ],
       "rewrite": [
         [

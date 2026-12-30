@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, setIcon, type App } from "obsidian";
 import { localTime } from "../../../kit/local-stamp";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 import { confirmAction } from "../../../kit-obsidian/confirm";
+import { collapsibleSection, type CollapsibleStorage } from "../../../kit-obsidian/collapsible";
 import type { HubPanel } from "../../../kit-obsidian/hub";
 import type { TraceRecord } from "../core/types";
 import { applyFilter, TraceReader, type TraceFilter } from "../core/trace-reader";
@@ -34,6 +35,10 @@ export interface RatePanelHost {
  *  `log()`-Aufrufen (ein Lauf, ein Stapel) soll EIN Lesen und EIN Neuzeichnen kosten. */
 const NACHLADEN_VERZOEGERUNG_MS = 250;
 
+/** Was ein Melder schickt, ist nicht typgeprueft: alles andere als Text wird als JSON gezeigt. */
+const alsText = (wert: unknown): string => (typeof wert === "string" ? wert : wert == null ? "" : JSON.stringify(wert));
+const zeichen = (n: number): string => t("rate.chars", n.toLocaleString(getLang() === "de" ? "de-DE" : "en-US"));
+
 export class RatePanel implements HubPanel<"rate"> {
   readonly id = "rate" as const;
   readonly icon = "thumbs-up";
@@ -56,6 +61,12 @@ export class RatePanel implements HubPanel<"rate"> {
   private gezeichnet: string | null = null;
   private abbauLauscher: (() => void) | null = null;
   private nachladen: number | null = null;
+  /** Welche Abschnitte zu sind: gilt beim Weiterblaettern weiter, wird nicht gespeichert. */
+  private readonly zugeklappt = new Map<string, boolean>();
+  private readonly klappSpeicher: CollapsibleStorage = {
+    getCollapsed: (key) => this.zugeklappt.get(key),
+    setCollapsed: (key, zu) => { this.zugeklappt.set(key, zu); },
+  };
 
   constructor(private readonly host: RatePanelHost) {}
 
@@ -202,18 +213,43 @@ export class RatePanel implements HubPanel<"rate"> {
     status.createSpan({ text: t(bewertet ? "rate.rated" : "rate.unrated") });
   }
 
+  /** Eine Aufzeichnung in Abschnitten zum Auf- und Zuklappen, je mit Laenge, darueber die Sprungmarken. Alles ist zu bis auf die
+   *  Antwort (oder den Fehler), damit das Bewerten ohne Klick bleibt. Aller Text stammt von fremden Plugins: nur `text`, nie HTML oder Markdown. */
   private renderDetail(r: TraceRecord): void {
+    const marken = this.root.createDiv({ cls: "llm-lab-spruenge", attr: { "aria-label": t("rate.jump") } });
     const d = this.root.createDiv({ cls: "llm-lab-detail" });
-    for (const m of r.messages) {
-      const block = d.createDiv({ cls: "llm-lab-nachricht" });
-      block.createDiv({ cls: "llm-lab-rolle", text: m.role });
-      block.createDiv({ cls: "llm-lab-inhalt", text: m.content });
+    // Je Art eine Marke; gibt es die Art mehrfach (Verlauf), gilt der letzte Abschnitt: die aktuelle Eingabe.
+    const ziele = new Map<string, { name: string; body: HTMLElement }>();
+    const abschnitt = (art: string, key: string, name: string, titel: string, offen = false): HTMLElement => {
+      const body = collapsibleSection(d, { title: titel, defaultCollapsed: !offen, key, storage: this.klappSpeicher });
+      ziele.set(art, { name, body });
+      return body;
+    };
+    const textAbschnitt = (art: string, key: string, name: string, wert: unknown, offen = false): void => {
+      const text = alsText(wert);
+      abschnitt(art, key, name, `${name} · ${zeichen(text.length)}`, offen).createDiv({ cls: "llm-lab-inhalt", text });
+    };
+
+    r.messages.forEach((m, i) => {
+      // Gezaehlt von hinten: „die letzte Eingabe“ bleibt beim Weiterblaettern offen, gleich wie lang der Verlauf ist.
+      const spaeter = r.messages.slice(i + 1).filter((x) => x.role === m.role).length;
+      const namen: Record<string, string> = { system: t("rate.section.system"), user: t("rate.section.user"), assistant: t("rate.section.history") };
+      textAbschnitt(m.role, `${m.role}:${spaeter}`, namen[m.role] ?? m.role, m.content);
+    });
+    if (r.response.reasoning) textAbschnitt("thinking", "thinking", t("rate.section.thinking"), r.response.reasoning);
+    this.renderToolCalls(r, abschnitt);
+    if (r.error !== undefined) textAbschnitt("error", "error", t("rate.section.error"), r.error, true);
+    else textAbschnitt("answer", "answer", t("rate.section.answer"), r.response.content, true);
+
+    const params = Object.entries(r.params ?? {});
+    if (params.length > 0) {
+      const text = params.map(([k, v]) => `${k}: ${alsText(v)}`).join("\n");
+      abschnitt("params", "params", t("rate.params"), `${t("rate.params")} · ${zeichen(text.length)}`).createDiv({ cls: "llm-lab-inhalt", text });
     }
-    const antwort = d.createDiv({ cls: "llm-lab-nachricht" });
-    // Rollenname wie in den Nachrichten darueber (Datenwert, kein UI-Satz; CSS setzt die Schreibweise).
-    const rolle: TraceRecord["messages"][number]["role"] = "assistant";
-    antwort.createDiv({ cls: "llm-lab-rolle", text: rolle });
-    antwort.createDiv({ cls: "llm-lab-inhalt", text: r.error ?? r.response.content });
+
+    for (const { name, body } of ziele.values()) {
+      marken.createEl("button", { text: name }).onclick = () => this.springe(body);
+    }
 
     const meta = [`${r.latencyMs} ms`];
     if (r.ttftMs != null) meta.push(`TTFT ${r.ttftMs} ms`);
@@ -221,33 +257,32 @@ export class RatePanel implements HubPanel<"rate"> {
     if (r.promptTemplateHash) meta.push(`#${r.promptTemplateHash}`);
     if (r.turnId) meta.push(`turn ${r.turnId}`);
     d.createDiv({ cls: "llm-lab-zeile-meta", text: meta.join(" · ") });
-    this.renderExtras(d, r);
   }
 
-  /** Was der Melder ueber Anfrage und Werkzeuge mitgeschickt hat: eingeklappt, damit die Antwort vorn bleibt. */
-  private renderExtras(d: HTMLElement, r: TraceRecord): void {
-    const abschnitt = (titel: string): HTMLElement => {
-      const det = d.createEl("details", { cls: "llm-lab-extras" });
-      det.createEl("summary", { text: titel });
-      return det;
-    };
-
-    const params = Object.entries(r.params ?? {});
-    if (params.length > 0) {
-      const zeilen = params.map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`);
-      abschnitt(t("rate.params")).createDiv({ cls: "llm-lab-inhalt", text: zeilen.join("\n") });
-    }
-
+  /** Die Werkzeug-Aufrufe als ein Abschnitt, darin jeder Aufruf fuer sich auf- und zuklappbar. */
+  private renderToolCalls(r: TraceRecord, abschnitt: (art: string, key: string, name: string, titel: string) => HTMLElement): void {
     const aufrufe = r.toolCalls ?? [];
     if (aufrufe.length === 0) return;
-    const liste = abschnitt(t("rate.toolCalls", aufrufe.length));
+    const laenge = (c: (typeof aufrufe)[number]): number => alsText(c.arguments).length + alsText(c.result).length;
+    const summe = aufrufe.reduce((n, c) => n + laenge(c), 0);
+    const liste = abschnitt("tools", "tools", t("rate.section.tools"), `${t("rate.toolCalls", aufrufe.length)} · ${zeichen(summe)}`);
     for (const c of aufrufe) {
-      const block = liste.createDiv({ cls: "llm-lab-nachricht" });
       // Scheitern steht als Text da, nicht nur als Farbe (WCAG 1.4.1).
-      block.createDiv({ cls: "llm-lab-rolle", text: c.failed ? t("rate.toolFailed", c.name) : c.name });
-      if (c.arguments) block.createDiv({ cls: "llm-lab-inhalt", text: c.arguments });
-      if (c.result !== undefined) block.createDiv({ cls: "llm-lab-inhalt llm-lab-ergebnis", text: c.result });
+      const name = c.failed ? t("rate.toolFailed", c.name) : c.name;
+      const body = collapsibleSection(liste, { title: `${name} · ${zeichen(laenge(c))}` });
+      if (c.arguments) body.createDiv({ cls: "llm-lab-inhalt", text: c.arguments });
+      if (c.result !== undefined) body.createDiv({ cls: "llm-lab-inhalt llm-lab-ergebnis", text: c.result });
     }
+  }
+
+  /** Sprungmarke: den Abschnitt oeffnen (ueber seinen Kopf, damit sich der Zustand merkt), an den Anfang rollen und den Fokus dorthin setzen. */
+  private springe(body: HTMLElement): void {
+    const section = body.parentElement;
+    const kopf = section?.querySelector<HTMLElement>(".okit-collapsible-header");
+    if (!section || !kopf) return;
+    if (body.hasClass("is-collapsed")) kopf.click();
+    kopf.focus({ preventScroll: true });
+    section.scrollIntoView?.({ block: "start" });
   }
 
   private renderFuss(): void {
@@ -350,6 +385,8 @@ export class RatePanel implements HubPanel<"rate"> {
   }
 
   private onKey(ev: KeyboardEvent): void {
+    // Ein Abschnittskopf hat die Taste schon verbraucht (Enter klappt ihn um): sonst oeffnete sie zugleich die Vertiefung.
+    if (ev.defaultPrevented) return;
     // Befund M3: ohne diese Wache faengt der Listener (am Container, alle Kind-Events
     // bubblen hoch) auch Tasten ab, die einem fokussierten Filter-Control gehoeren —
     // Enter auf einem Filter-Knopf oeffnete das Vertiefungs-Modal statt den Filter

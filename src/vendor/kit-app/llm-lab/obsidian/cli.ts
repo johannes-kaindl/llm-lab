@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LLM Lab am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion uebersetzt nur:
  *  Pause, Liste, Rotation und das Loeschen einer Aufzeichnung sind dieselben Wege wie Befehl, Ansicht und Start. Die Texte sind Englisch und laufen nicht ueber die Sprachtexte des
  *  Plugins. Die Liste gibt nur Kopfdaten: Nachrichten, Antworten und Fehlertexte sind so vertraulich wie die Notizen, aus denen sie stammen.
@@ -214,6 +214,7 @@ export function llmLabCliState(host: LabCliHost): Record<string, unknown> {
     ...limitsData(host),
     redact_pii_in_trace: s.redactPiiInTrace,
     excluded_features: s.excludedFeatures.length,
+    excluded_plugins: s.excludedPlugins.length,
     excluded_folders: s.excludedFolders.length,
     strict_folder_exclusion: s.strictFolderExclusion,
     lab_api_version: LLM_LAB_API_VERSION,

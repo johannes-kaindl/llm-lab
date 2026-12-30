@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
@@ -7,7 +7,9 @@ import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { vaultFileSink } from "../../../kit-obsidian/vault-file-sink";
 import { pluginDir } from "../../../kit-obsidian/plugin-dir";
 import { openMainView } from "../../../kit-obsidian/sidebar-view";
-import { DEFAULT_SETTINGS, loadLabSettings, type LabSettings } from "../core/settings";
+import { pluginManifestName } from "../../../kit-obsidian/plugin-host";
+import { openWithDefaultApp } from "../../../kit-obsidian/share-export";
+import { AFTER_START_OVER, DEFAULT_SETTINGS, loadLabSettings, type LabSettings } from "../core/settings";
 import { TraceStore, type RotationPlan, type RotationResult } from "../core/trace-store";
 import { DatasetStore } from "../core/dataset-store";
 import { TraceReader } from "../core/trace-reader";
@@ -22,8 +24,10 @@ import { registerLlmLabCli } from "./cli";
 import { ComparePanel, type ComparePanelHost } from "./compare-panel";
 import { TestsetStore } from "../core/testset-store";
 import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
+import { WIDE_REDACT_RULES } from "../../../kit/redact";
 import { loadOrCreateDeviceId } from "../../../kit-obsidian/device-files";
-import { settingsUnread } from "../../../kit-obsidian/external-settings";
+import { startedOver } from "../../../kit-obsidian/external-settings";
+import { rememberKeyServers } from "../../../kit-obsidian/endpoint-secrets";
 
 export class LlmLabApp {
   settings: LabSettings = DEFAULT_SETTINGS;
@@ -39,6 +43,8 @@ export class LlmLabApp {
   private reader!: TraceReader;
 
   private settingTab: LabSettingTab | null = null;
+  /** Manifest-ids, die etwas gemeldet haben: aus den Aufzeichnungen und aus den Meldungen dieser Sitzung. */
+  private readonly seenPlugins = new Set<string>();
   private testset!: TestsetStore;
   private connection: LlmConnection | null = null;
   private readonly comparePanels = new Set<ComparePanel>();
@@ -48,6 +54,8 @@ export class LlmLabApp {
   async load(): Promise<void> {
     const plugin = this.plugin;
     this.settings = loadLabSettings(await plugin.loadData());
+    // Die Verbindung zum Vergleichen entsteht erst beim ersten Gebrauch; der Vermerk, für welchen Server ein Schlüssel gilt, darf nicht darauf warten.
+    rememberKeyServers(plugin.app, plugin.manifest.id, this.settings.compareEndpoints);
 
     const base = pluginDir(plugin);
     const sink = vaultFileSink(plugin.app.vault.adapter);
@@ -56,21 +64,23 @@ export class LlmLabApp {
       base,
       // Getter statt Snapshot: eine Aenderung an keepDays/maxBytes in den Einstellungen
       // greift damit sofort beim naechsten Rotationslauf statt erst nach einem Neustart.
-      // War data.json beim Start nicht lesbar, stehen hier Vorgaben: sie sagen nichts über die gewählte Aufbewahrung. Dann gilt keine Grenze, auch beim Aufräumen nach jeder neuen Aufzeichnung.
-      () => (settingsUnread(plugin) ? { keepDays: Infinity, maxBytes: Infinity } : { keepDays: this.settings.keepDays, maxBytes: this.settings.maxBytes }),
+      () => ({ keepDays: this.settings.keepDays, maxBytes: this.settings.maxBytes }),
       // UTC mit Absicht (nicht `localDate`): der Dateiname gehoert zu `record.ts` (ISO, UTC); `TraceReader.dayOf` und der Folgetag-Rueckfall
       // in `removeRecord` setzen denselben Kalender voraus, und vorhandene Dateien heissen so. Die Dateien liegen im Plugin-Ordner, niemand liest sie als Tagesnotiz.
       () => new Date().toISOString().slice(0, 10),
     );
+    if (startedOver(plugin)) {
+      // Prompt-Fassungen gibt es nur, solange „Vergleichen“ an ist: liegen welche da, war es an, und „aus“ löschte sie gleich. Lassen sie sich gerade nicht lesen, zählt das wie „da“.
+      const compareEnabled = await this.store.prompts().then((texts) => texts.size > 0, () => true);
+      this.settings = { ...this.settings, ...AFTER_START_OVER, compareEnabled };
+      await plugin.saveData(this.settings);
+    }
     // Ein Rotationslauf beim Start, unabhaengig von jedem Schreibvorgang — sonst raeumt
     // ein pausiertes/deaktiviertes Plugin (oder eines, das schlicht eine Weile nicht
     // benutzt wird) nie etwas weg, egal wie kurz "Traces aufbewahren (Tage)" gesetzt ist.
-    // War data.json nicht lesbar, stehen hier Vorgaben: sie sagen nichts über die gewählte Aufbewahrung, also wird nichts gelöscht.
-    if (!settingsUnread(plugin)) {
-      await this.store.rotate();
-      // Der Schalter kann bei geschlossener App ausgegangen sein (data.json per Sync).
-      if (!this.settings.compareEnabled) await this.store.removePrompts();
-    }
+    await this.store.rotate();
+    // Der Schalter kann bei geschlossener App ausgegangen sein (data.json per Sync).
+    if (!this.settings.compareEnabled) await this.store.removePrompts();
 
     this.dataset = new DatasetStore(sink, base);
     this.reader = new TraceReader(sink, base);
@@ -86,6 +96,7 @@ export class LlmLabApp {
       // greift trotzdem und faengt durchgereichte Header-Echos.
       secrets: () => [],
       device: () => this.deviceId(),
+      reported: (id) => { this.seenPlugins.add(id); },
       now: () => new Date().toISOString(),
       newId: () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     });
@@ -137,6 +148,29 @@ export class LlmLabApp {
   async recordings(): Promise<{ rows: TraceRecord[]; kaputt: number; ratedIds: Set<string> }> {
     const { rows, kaputt } = await this.reader.all();
     return { rows, kaputt, ratedIds: await this.dataset.ratedIds() };
+  }
+
+  /** Die Plugins fuer die Schalterliste: was gemeldet hat, dazu die ausgeschalteten (deren Aufzeichnungen koennen laengst wegrotiert sein). */
+  reportingPlugins(): { id: string; name: string }[] {
+    return [...new Set([...this.seenPlugins, ...this.settings.excludedPlugins])]
+      .map((id) => ({ id, name: pluginManifestName(this.plugin.app, id) }))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  }
+
+  /** Nimmt die Plugins aus den vorhandenen Aufzeichnungen in die Liste; `true`, wenn eines dazukam. Liest nur. */
+  async loadReportingPlugins(): Promise<boolean> {
+    const before = this.seenPlugins.size;
+    for (const row of (await this.reader.all()).rows) {
+      if (typeof row.plugin === "string" && row.plugin !== "") this.seenPlugins.add(row.plugin);
+    }
+    return this.seenPlugins.size > before;
+  }
+
+  /** Oeffnet den Ordner der Aufzeichnungen im Dateimanager. `missing`: noch nichts aufgezeichnet, es gibt ihn nicht. */
+  async openTraceFolder(): Promise<"opened" | "missing" | "failed"> {
+    const dir = `${pluginDir(this.plugin)}/traces`;
+    if (!(await this.plugin.app.vault.adapter.exists(dir))) return "missing";
+    return (await openWithDefaultApp(this.plugin.app, dir)) ? "opened" : "failed";
   }
 
   /** Was ein Rotationslauf jetzt entfernen wuerde. Liest nur. */
@@ -211,6 +245,8 @@ export class LlmLabApp {
       capability: "chat",
       mode: "companion",
       strictChoice: true,
+      // Die Antwort wird nur angezeigt und nie über vorhandenen Text geschrieben, deshalb der weite Regelsatz.
+      redact: { rules: WIDE_REDACT_RULES },
       lang: () => (getLang() === "de" ? "de" : "en"),
       getSettings: () => ({
         endpoints: this.settings.compareEndpoints,
