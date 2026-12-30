@@ -6,6 +6,8 @@
  * selbst her und räumt ihn ab; die Einstellungen schreibt `gui-smoke.ts` am Ende zurück.
  */
 
+import { randomUUID } from "node:crypto";
+
 import { Cdp, pollUntil, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
 import { startLlmStub } from "../../../tools/obsidian-cdp/llm-stub.js";
 
@@ -167,8 +169,9 @@ export async function pruefeW50(k: W50Kontext): Promise<void> {
   await punkt(PUNKTE_W50[2], async () => {
     const stubA = await startLlmStub({ models: ["stub-modell"] });
     const stubB = await startLlmStub({ models: ["stub-modell"] });
-    // Je Lauf ein eigener Eintrag: der Vermerk „Schluessel gehoert zu Server“ bleibt auf dem Geraet liegen.
-    const secretId = `llm-lab-smoke-${Date.now()}`;
+    // Das Kit liest nur Eintraege der Form `<plugin>-ep-<uuid>`; jede andere id bleibt ungelesen. Je Lauf ein neuer Eintrag:
+    // der Vermerk „Schluessel gehoert zu Server“ bleibt auf dem Geraet liegen.
+    const secretId = `${k.pluginId}-ep-${randomUUID()}`;
     const schluessel = "smoke-key-not-real";
     const richte = async (url: string): Promise<void> => {
       await cdp.evaluate(`
@@ -243,11 +246,13 @@ export async function pruefeW50(k: W50Kontext): Promise<void> {
 
   // --- W50-5: Geheimnis-Felder in JSON ---------------------------------------
   await punkt(PUNKTE_W50[4], async () => {
+    // Wert ohne Ziffern: an ihm zaehlt allein der Feldname, die Form verraet nichts.
+    const wert = "smokewertgeheim";
     await setze("redactPiiInTrace", true);
     try {
-      const satz = await zeile(await logge({ content: "{\"clientSecret\": \"smokew50value\"}" }));
+      const satz = await zeile(await logge({ content: JSON.stringify({ clientSecret: wert }) }));
       if (satz === null) k.unmeasured(PUNKTE_W50[4], "keine Trace-Zeile zur Probe");
-      else k.record(PUNKTE_W50[4], !satz.includes("smokew50value"), satz.includes("smokew50value") ? "Wert steht im Trace" : "Wert ersetzt");
+      else k.record(PUNKTE_W50[4], !satz.includes(wert), satz.includes(wert) ? "Wert steht im Trace" : "Wert ersetzt");
     } finally {
       await setze("redactPiiInTrace", false);
     }
