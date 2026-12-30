@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-30
+
 ### Security
 
 - An API key in the endpoint list of the Compare tab belongs to the server it was entered for. If the address of an entry changes to another server, for example through sync, the key is not sent there, and the row says which server it belongs to and offers **Use it here too**. A key that is set up already counts for the address in the settings at the first start of this version. The row also says when its key is not stored on this device.
