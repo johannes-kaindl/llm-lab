@@ -418,13 +418,13 @@ async function settingsBild(cdp: Cdp, port: number, opts: ShotOptions): Promise<
     // eine zu schmale Datei erzeugt).
     await fenster.send("Emulation.setDeviceMetricsOverride", {
       width: 1100,
-      height: 2000,
+      height: 3200,
       deviceScaleFactor: 2,
       mobile: false,
     });
     await new Promise((r) => setTimeout(r, 400));
     // Nicht die Container-Box selbst vermessen: `.vertical-tab-content` waechst auf die
-    // ANGEBOTENE virtuelle Hoehe (2000px), auch wenn der Inhalt viel kuerzer ist — eine
+    // ANGEBOTENE virtuelle Hoehe (3200px), auch wenn der Inhalt viel kuerzer ist — eine
     // grosszuegige Override-Hoehe erzeugte deshalb ein Bild mit leerem schwarzen Rand
     // unten (gemessen: 1200x2358 bei ~1050px tatsaechlichem Inhalt). Vermessen wird
     // stattdessen die untere Kante des LETZTEN Kindelements, damit die Box genau am
@@ -446,7 +446,7 @@ async function settingsBild(cdp: Cdp, port: number, opts: ShotOptions): Promise<
     `);
     if (!box) return "settings.png — kein Inhaltsbereich im Einstellungen-Fenster";
     const png = await capture(fenster, box, 1);
-    return await writeShot(fenster, "settings.png", png, { ...opts, thumb: false });
+    return await writeShot(fenster, "settings.png", png, { ...opts, thumb: true });
   } finally {
     await fenster.send("Emulation.clearDeviceMetricsOverride", {}).catch(() => undefined);
     await fenster.evaluate("window.close(); return true;").catch(() => undefined);
@@ -467,7 +467,7 @@ async function main(): Promise<void> {
 
   if (argv.includes("--list")) {
     for (const s of SHOTS) console.log(`  ${s.klasse.padEnd(8)} ${s.name}`);
-    console.log(`  feature  settings.png`);
+    console.log(`  detail   settings.png`);
     return;
   }
 

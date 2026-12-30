@@ -168,7 +168,10 @@ $ obsidian llm-lab:list errors-only unrated format=json
 
 ## Konfiguration
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/settings.png" width="820" alt="Der vollständige LLM-Lab-Einstellungen-Tab: LLM-Aufrufe mitschreiben, Statusleiste, Traces aufbewahren, Maximale Trace-Größe, Diese Features nie mitschreiben, Notizen aus diesen Ordnern nie mitschreiben, Strenger Ordner-Ausschluss, Personenbezogenes auch im rohen Trace maskieren, Zusätzliche Begriffe maskieren, sowie die drei inhaltlich verbindlichen Hinweiszeilen Where the data is stored, What masking does and does not catch, What the folder filter can and cannot see">
+<p align="center">
+<a href="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/thumbs/settings.png" width="380" alt="Der vollständige Einstellungen-Tab von LLM Lab mit den Bereichen Mitschreiben (samt „Verbindungstests mitschreiben“ und Ordner-Ausschluss), Plugins (ein Schalter je Plugin), Datenschutz, Vergleichen, Ablage und Darstellung"></a>
+</p>
+<p align="center"><sub>Ein Klick auf die Vorschau zeigt den ganzen Einstellungen-Tab in voller Größe</sub></p>
 
 | Einstellung | Standard | Wirkung |
 |---|---|---|

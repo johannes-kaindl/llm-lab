@@ -168,7 +168,10 @@ $ obsidian llm-lab:list errors-only unrated format=json
 
 ## Configuration
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/settings.png" width="820" alt="The full LLM Lab settings tab: Record LLM calls, Status bar, Keep traces for, Maximum trace size, Never record these features, Never record notes from these folders, Strict folder exclusion, Mask personal data in raw traces too, Additional terms to mask, and the three binding hint lines Where the data is stored, What masking does and does not catch, What the folder filter can and cannot see">
+<p align="center">
+<a href="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/thumbs/settings.png" width="380" alt="The full LLM Lab settings tab with its sections Recording (including Record connection tests and the folder exclusion), Plugins (one switch per plugin), Privacy, Compare, Storage and Appearance"></a>
+</p>
+<p align="center"><sub>Click the preview for full size: the whole settings tab</sub></p>
 
 | Setting | Default | Effect |
 |---|---|---|
