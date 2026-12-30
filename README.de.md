@@ -6,7 +6,7 @@
 
 > Englisch ist die kanonische Fassung: [README.md](https://github.com/johannes-kaindl/llm-lab/blob/main/README.md).
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/hero.png" width="820" alt="Der Bewerten-Tab gefüllt mit vier Aufzeichnungen, gefiltert auf Nur unbewertete, eine Zeile ausgewählt mit vollem Prompt und Antwort darunter, und der Aktionsleiste Gut/Schlecht/Tags, Notiz, Korrektur hinzufügen/Aufzeichnung löschen"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/hero.png" width="820" alt="Der Bewerten-Tab gefüllt mit vier Aufzeichnungen, gefiltert auf Nur unbewertete, eine Zeile ausgewählt mit ihren Abschnitten darunter (Eingabe zu, Antwort offen) und Sprungknöpfen, und der Aktionsleiste Gut/Schlecht/Tags, Notiz, Korrektur hinzufügen/Aufzeichnung löschen"></p>
 
 ## Was es tut
 

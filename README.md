@@ -6,7 +6,7 @@
 
 > Deutsche Fassung: [README.de.md](https://github.com/johannes-kaindl/llm-lab/blob/main/README.de.md).
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/hero.png" width="820" alt="The Rate tab filled with four recordings, filtered to Unrated only, one row selected showing the full prompt and response below it, and the Good/Poor/Add tags, note, correction/Delete recording action bar"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/llm-lab/main/docs/images/hero.png" width="820" alt="The Rate tab filled with four recordings, filtered to Unrated only, one row selected showing its sections below it (input closed, answer open) with jump buttons, and the Good/Poor/Add tags, note, correction/Delete recording action bar"></p>
 
 ## What it does
 

@@ -14,7 +14,7 @@ Alle drei sind **Handgriffe des Maintainers** bzw. der aufnehmenden Session, kei
 
 | Datei | Klasse | referenziert von | muss zeigen |
 |---|---|---|---|
-| `hero.png` | hero | README.md, README.de.md (Usage) | Den Bewerten-Tab (`LabView`, Ribbon-Icon „flask-conical") gefüllt mit mehreren Aufzeichnungen (Filter „Unrated only" aktiv), eine Zeile ausgewählt mit vollem Prompt/Antwort-Detail darunter und der Aktionsleiste (Good/Poor/Add tags, note, correction/Delete recording) |
+| `hero.png` | hero | README.md, README.de.md (Usage) | Den Bewerten-Tab (`LabView`, Ribbon-Icon „flask-conical") gefüllt mit mehreren Aufzeichnungen (Filter „Unrated only" aktiv), eine Zeile ausgewählt mit den klappbaren Abschnitten darunter (Eingabe zu, Antwort offen) samt Sprungknöpfen und der Aktionsleiste (Good/Poor/Add tags, note, correction/Delete recording) |
 | `settings.png` | detail | README.md, README.de.md (Configuration, als Vorschau) | Den vollständigen Einstellungen-Tab: Record LLM calls, Record connection tests, Never record notes from these folders, Strict folder exclusion, die Schalter je Plugin, Mask personal data in raw traces too, Additional terms to mask, Compare tab, Keep traces for, Maximum trace size, Status bar, plus die drei inhaltlich verbindlichen Hinweiszeilen (Where the data is stored, What masking does and does not catch, What the folder filter can and cannot see) |
 | `rate-details.png` | detail | README.md (Usage) | Das Vertiefungs-Modal („Add detail to this rating") offen über einer Aufzeichnung: Tags, Note, die volle-Modalbreite-Textarea „Better answer" |
 | `rate-empty.png` | detail | README.md (Usage) | Den Bewerten-Tab, bevor irgendeine Aufzeichnung angekommen ist — der Empty-State-Text („No recordings yet. …") |
