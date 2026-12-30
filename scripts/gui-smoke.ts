@@ -76,6 +76,7 @@ import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools
 // mitfuehrte. Ein Lesezugriff auf die Quelle statt einer Kopie schliesst die Luecke
 // strukturell — es gibt nichts mehr, das beim naechsten Bump vergessen werden kann.
 import { LLM_LAB_API_VERSION } from "../src/vendor/kit-app/llm-lab/core/api.js";
+import { PUNKTE_W50, pruefeW50 } from "./gui-smoke-w50.js";
 
 const PLUGIN_ID = "llm-lab";
 const REPO_NAME = "llm-lab";
@@ -145,8 +146,11 @@ const PUNKTE = [
   "Ausgeschaltet baut die offene Ansicht um (Reiter Vergleichen geht)",
   "Testsatz loeschen steht bei ausgeschaltetem Reiter da, Abbrechen behaelt den Testsatz",
   "Testsatz loeschen entfernt nach der Rueckfrage testset.jsonl",
+  ...PUNKTE_W50,
 ] as const;
-const { record, unmeasured, abschluss } = createBilanz({ punkte: PUNKTE });
+/** `--nur w50`: nur die Punkte aus `gui-smoke-w50.ts`, der Nenner der Bilanz ist dann deren Liste. */
+const NUR_W50 = parseArgs(process.argv.slice(2)).value("nur") === "w50";
+const { record, unmeasured, abschluss } = createBilanz<readonly (typeof PUNKTE)[number][]>({ punkte: NUR_W50 ? PUNKTE_W50 : PUNKTE });
 
 /**
  * Die `ungeklaert`-Warnung des Herkunfts-Guards. Sie gehoert in die ABSCHLUSSZEILE, nicht nur
@@ -327,6 +331,16 @@ async function main(): Promise<void> {
     const TEXT_RECORDING = de ? "Lab: schreibt mit" : "Lab: recording";
     const TEXT_PAUSED = de ? "Lab: pausiert" : "Lab: paused";
     console.log(`\n${neu.hinweis}\nLLM Lab ${vorhanden.version} · Vault ${vaultName} · Oberflaeche ${de ? "de" : "en"} · Tag ${heute}\n`);
+
+    const w50 = { cdp, pluginId: PLUGIN_ID, base, tracesDir, heuteDatei, record, unmeasured };
+    if (NUR_W50) {
+      savedSettings = await cdp.evaluate<Settings>(`
+        return JSON.parse(JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].lab.settings));
+      `);
+      console.log(`  (Einstellungen gesichert: ${JSON.stringify(savedSettings)})`);
+      await pruefeW50(w50);
+      return;
+    }
 
     // --- 1. Der oeffentliche Vertrag ----------------------------------------
     // Die Zusage, die kein Unit-Test des Repos pruefen kann: dass sie am LEBENDEN
@@ -702,7 +716,7 @@ async function main(): Promise<void> {
       // aus getSettingDefinitions() zieht.
       const uebernommen = Array.isArray(tab.settingItems) ? tab.settingItems.length : 0;
       // Die Kit-Uebersicht buendelt die Zeilen in Gruppen: gezaehlt werden die Zeilen darin, ohne die Ueberschriften.
-      const flach = (liste) => liste.flatMap(d => d.type === "group" ? flach(d.items || []) : [d]);
+      const flach = (liste) => liste.flatMap(d => d.type === "group" || d.type === "list" ? flach(d.items || []) : [d]);
       const zeilen = flach(defs);
       const nativeZeilen = tab.containerEl.querySelectorAll(".setting-item:not(.setting-item-heading)").length;
 
@@ -997,6 +1011,9 @@ async function main(): Promise<void> {
     // --- 23. Reiter „Vergleichen“ -------------------------------------------
     angelegteDateien.push(`${base}/testset.jsonl`);
     await pruefeVergleichen({ cdp, port, base, tracesDir, heuteDatei, de, abWerkAus: savedSettings.compareEnabled !== true });
+
+    // --- 24. Punkte W50 -----------------------------------------------------
+    await pruefeW50(w50);
 
   } finally {
     await zustand.schliesse();
