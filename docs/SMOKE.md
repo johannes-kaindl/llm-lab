@@ -44,6 +44,24 @@ Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht. Die 
 
 **Der Treiber lädt das Plugin selbst neu, bevor der erste inhaltliche Prüfpunkt läuft.** Grund: der Hash-Abgleich oben vergleicht nur **Dateien** (Arbeitsbaum vs. Vault), nicht was Obsidian gerade **geladen** hat. Das Plugin-Objekt im laufenden Fenster stammt vom letzten `enablePlugin` — typischerweise dem Öffnen des Vaults — und kann damit älter sein als der gerade deployte Stand, selbst wenn der Hash-Abgleich grün ist. Gemessen am 2026-08-23: ein Lauf ohne den frühen Reload maß in einem länger offenen Vault-Fenster `apiVersion 1`, obwohl `main.js` längst `apiVersion 2` baute — ein falscher Befund, kein echter Regress. Der Reload direkt nach dem Hash-Abgleich (derselbe Mechanismus wie in Prüfpunkt 7, `disablePlugin`/`enablePlugin` + Warten auf `api.status()`) schließt das.
 
+## Prüfpunkte W50 (`scripts/gui-smoke-w50.ts`)
+
+Allein fahren: `npm run smoke:gui -- --port <port> --vault llm-lab --nur w50` (im Messlauf `SMOKE_ARGS="--vault llm-lab --nur w50"`). Im vollen Lauf laufen sie am Ende mit. Kein Modell, der Endpunkt ist der LLM-Stub.
+
+| Kürzel | Prüft |
+|---|---|
+| W50-1 | Unlesbare `data.json`: kein Start, Datei unverändert, Hinweis |
+| W50-2 | Neubeginn mit Standardwerten: nichts wird mitgeschrieben, alte Trace-Datei bleibt, Kopie der Datei |
+| W50-3 | Endpunkt-Schlüssel geht nicht an einen anderen Server (zwei Stubs) |
+| W50-4 | Speichern, das die Datei nicht erreicht, wird gemeldet |
+| W50-5 | Geheimnis-Feld in JSON steht bei eingeschalteter Maskierung nicht im Trace |
+| W50-6 | Schalter je Plugin |
+| W50-7 | Schalter für Verbindungstests |
+| W50-8 | Abschnitte und Sprungmarken der Aufzeichnung, Denken |
+| W50-9 | Ablageort nennt den Trace-Ordner, Knopf zum Öffnen (wird nicht geklickt) |
+
+Ohne Prüfpunkt: deutscher Fehlersatz im Vergleichen (der Lauf fährt englisch), Anfrage-Felder und Modellprofile (brauchen ein erkanntes Backend bzw. den LLM Endpoint Manager), Einstellungen von einem anderen Gerät während des Starts, Wartezeit der Server-Erkennung.
+
 ## Prüfpunkte (32)
 
 | # | Prüft | Entspricht Handover-Schritt |

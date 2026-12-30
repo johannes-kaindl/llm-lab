@@ -4,19 +4,33 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- An API key in the endpoint list of the Compare tab belongs to the server it was entered for. If the address of an entry changes to another server, for example through sync, the key is not sent there, and the row says which server it belongs to and offers **Use it here too**. A key that is set up already counts for the address in the settings at the first start of this version. The row also says when its key is not stored on this device.
+- The value of every field in JSON or YAML whose name says it is a secret (`"token": "…"`, `clientSecret`, `API_KEY`) is masked, whatever the value looks like. This applies to ratings you save, to recordings when **Mask personal data in raw traces too** is on, and to what the Compare tab sends.
+- While the LLM Endpoint Manager waits for readable settings, the Compare tab sends nothing and does not fall back to its own list of endpoints.
+
 ### Changed
 
-- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers **Start over with default settings**, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
 - After **Start over with default settings** no calls are recorded until you turn **Record LLM calls** on again, and existing recordings stay. The notice says so before you press the button.
+- In the request settings of the Compare endpoint, the separate field for `reasoning_effort` is gone where there is a thinking level. A value stored there keeps working and stays visible until you choose another level or reset it. Each field says what it does.
+- With an endpoint from the LLM Endpoint Manager, the values of the model profile assigned there apply to comparisons, below your own values.
+
+### Added
+
+- A recording is split into sections that open and close one by one (system prompt, input, thinking, each tool call, answer, request parameters), each with its length, and with buttons to jump to it. Only the answer or the error starts open. Thinking is shown for the first time.
+- The settings list every plugin that has sent a call, each with a switch. Switching one off stops new recordings from it; existing ones stay. `llm-lab:status` reports how many are switched off.
+- A switch **Record connection tests** (off by default). The free text field for function names only appears when it holds other entries.
+- A button next to the storage location opens the folder of the recordings (desktop). The line names that folder and says that it is hidden.
 
 ### Fixed
 
 - If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
-- With German as the language, the reason of a failed request in the Compare tab is now in German.
-
-### Security
-
-- The value of every field in JSON or YAML whose name says it is a secret (`"token": "…"`, `clientSecret`, `API_KEY`) is now masked, whatever the value looks like. This applies to ratings you save, to recordings when **Mask personal data in raw traces too** is on, and to what the Compare tab sends.
+- Settings that arrive from another device while the plugin is still starting are no longer overwritten by what the plugin saves by itself during the start.
+- With German as the language, the reason of a failed request in the Compare tab is in German.
+- A server that accepts the connection but never answers holds up a comparison for at most 4 seconds while the kind of server is detected.
+- A text cut in the middle of an emoji no longer makes a comparison request fail with HTTP 400.
 
 ## [0.17.0] — 2026-12-25
 

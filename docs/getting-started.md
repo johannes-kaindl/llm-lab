@@ -39,7 +39,7 @@ The call returns the id of the new record. The Rate tab now lists the call.
 
 ## 4. Rate it
 
-Select the row: the full prompt and response appear below the list. Then:
+Select the row: the recording appears below the list in sections (system prompt, input, thinking, tool calls, answer, request parameters). The answer is open; click a section head or one of the jump buttons to read the others. Then:
 
 - **Good** or **Poor** rates it (keys <kbd>g</kbd> / <kbd>b</kbd>); <kbd>j</kbd> / <kbd>k</kbd> move the selection.
 - **Add tags, note, correction** (or <kbd>Enter</kbd>) opens a dialog with **Tags**, **Note** and **Better answer** — the answer the model should have given. Press **Save rating**.

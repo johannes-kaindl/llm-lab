@@ -32,7 +32,7 @@ Schalte in den Einstellungen **Reiter „Vergleichen“** ein und wähle dort En
 
 1. Wähle eine Funktion (aus deinen Aufzeichnungen) oder einen eigenen Prompt und bearbeite die geänderte Fassung; die Unterschiede sind markiert.
 2. Hake bis zu zehn Testfälle an: Aufzeichnungen oder selbst geschriebene Fragen. Sie bleiben im Testsatz, auch wenn die Aufzeichnung abgelaufen ist, bis du sie entfernst.
-3. Drücke **Vergleichen**. Ein Dialog nennt, wie viele Anfragen wohin gehen (jeder Testfall wird zweimal gesendet). Wurde eine Aufzeichnung gegen einen anderen Rechner gemacht, nennt ein zweiter Dialog beide Adressen. Die Dialoge nennen die Adresse, an die gesendet wird: Leitet dieser Server weiter (HTTP 307 oder 308), folgt der Inhalt ohne erneute Nachfrage (siehe [SECURITY.md](SECURITY.md)).
+3. Drücke **Vergleichen**. Ein Dialog nennt, wie viele Anfragen wohin gehen (jeder Testfall wird zweimal gesendet). Wurde eine Aufzeichnung gegen einen anderen Rechner gemacht, nennt ein zweiter Dialog beide Adressen. Die Dialoge nennen die Adresse, an die gesendet wird: Eine Weiterleitung auf einen anderen Server beendet die Anfrage mit einem Fehler; die eine Ausnahme auf Mobilgeräten steht in [SECURITY.md](SECURITY.md). Ein API-Schlüssel eines Endpunkts aus der Liste in den Einstellungen gehört zu dem Server, für den er eingegeben wurde: Zeigt die Adresse auf einen anderen Server, fragt die Zeile nach, bevor der Schlüssel dorthin geht.
 4. Beurteile jedes Antwortpaar blind (links, gleich, rechts) und drücke **Auflösen**. Klar besser heißt ein Prompt erst ab p < 0,05 im zweiseitigen Vorzeichentest (bei zehn Vergleichen neun zu eins), sonst steht „unentschieden“ da.
 5. **Kopieren** legt einen Prompt in die Zwischenablage. LLM Lab ändert nie die Einstellungen eines anderen Plugins.
 
@@ -53,6 +53,7 @@ Bevor etwas geschrieben wird, sucht ein Maskierungslauf nach **Bearer-Token, die
 - Telefonnummern
 - Zugangsdaten in einer URL (`user:pass@host`)
 - Schlüssel und Tokens (`sk-…`, `AKIA…`, `Bearer …`, Blöcke privater Schlüssel), auch direkt hinter einem Wort oder Unterstrich (`key_sk-…`), als `[redacted-token]`
+- der Wert eines Feldes in JSON oder YAML, dessen Name ihn als Geheimnis ausweist (`"token": "…"`, `clientSecret`, `API_KEY`), gleich wie er aussieht
 
 und ersetzt jedes durch einen nummerierten Platzhalter (`[EMAIL_1]`, `[IBAN_1]`, …), der über alle Textfelder **eines** Records hinweg gleich bleibt — dieselbe Adresse bekommt im Prompt und in der Antwort dieselbe Nummer.
 
@@ -98,7 +99,7 @@ npm run build   # erzeugt main.js
 
 ## Verwendung
 
-Die Aufzeichnung selbst braucht nichts zu starten und nichts zu klicken. Sobald ein Nachbarplugin die API aufruft, läuft sie von selbst. Zum Sichten und Bewerten öffnest du den Tab **LLM Lab** (Ribbon-Icon oder der Befehl „Aufzeichnungen öffnen") — er listet die Aufrufe neueste zuerst, zeigt zum ausgewählten den vollständigen Prompt samt Antwort und ist tastaturbedienbar: `j`/`k` bewegen die Auswahl, `g`/`b` bewerten den aktuellen Aufruf gut/schlecht, `Enter` öffnet Tags/Notiz/Korrektur, `Entf` löscht die Aufzeichnung. Darüber hinaus sind die einzigen drei Dinge, die du je mit LLM Lab tust, diese:
+Die Aufzeichnung selbst braucht nichts zu starten und nichts zu klicken. Sobald ein Nachbarplugin die API aufruft, läuft sie von selbst. Zum Sichten und Bewerten öffnest du den Tab **LLM Lab** (Ribbon-Icon oder der Befehl „Aufzeichnungen öffnen") — er listet die Aufrufe neueste zuerst, zeigt den ausgewählten in Abschnitten (Systemprompt, Eingabe, Denken, Werkzeug-Aufrufe, Antwort, Anfrage-Parameter) mit ihrer Länge und Sprungmarken, offen ist nur die Antwort oder der Fehler, und ist tastaturbedienbar: `j`/`k` bewegen die Auswahl, `g`/`b` bewerten den aktuellen Aufruf gut/schlecht, `Enter` öffnet Tags/Notiz/Korrektur, `Entf` löscht die Aufzeichnung. Darüber hinaus sind die einzigen drei Dinge, die du je mit LLM Lab tust, diese:
 
 - **Auf die Statusleiste sehen.** Sie zeigt ein Punkt-Symbol und *„Lab: schreibt mit"* oder ein Pause-Symbol und *„Lab: pausiert"*. Symbol **und** Text, nie Farbe allein.
 - **Für diese Sitzung pausieren.** Befehlspalette → **„LLM Lab: Mitschreiben pausieren oder fortsetzen"**. Die Pause wird bewusst nicht gespeichert: Sie endet beim nächsten Start, damit niemand nach einem *„gerade nicht"* wochenlang stumm pausiert bleibt.
@@ -123,7 +124,7 @@ Das Plugin ergänzt die Kommandozeile von Obsidian um Befehle (sie muss in den a
 
 | Befehl | Parameter | Was er tut |
 |---|---|---|
-| `llm-lab:status` | | Nennt die Befehle und zeigt den Zustand: ob mitgeschrieben wird, Pause, den Schalter **LLM-Aufrufe mitschreiben**, Grenzen und die Zahl ausgeschlossener Features und Ordner (nicht ihre Namen) |
+| `llm-lab:status` | | Nennt die Befehle und zeigt den Zustand: ob mitgeschrieben wird, Pause, den Schalter **LLM-Aufrufe mitschreiben**, Grenzen und die Zahl ausgeschlossener Plugins, Features und Ordner (nicht ihre Namen) |
 | `llm-lab:list` | `plugin=`, `model=`, `unrated`, `errors-only` (geht zusammen mit `plugin=` und `model=`, nicht mit `unrated`), `limit=` (Standard 20, höchstens 200) | Liest: Aufzeichnungen, neueste zuerst |
 | `llm-lab:pause` | `state=on` oder `state=off` (Pflicht); `dry-run` | Pausiert das Mitschreiben dieser Sitzung oder setzt es fort |
 | `llm-lab:rotate` | `dry-run` | Löscht die Trace-Dateien über der Alters- oder Größengrenze der Einstellungen |
@@ -175,12 +176,17 @@ $ obsidian llm-lab:list errors-only unrated format=json
 | **Statusleiste** | an | Zeigt „schreibt mit“ oder „pausiert“ in der Statusleiste. Ausschalten, wenn die Leiste zu breit wird; das Mitschreiben bleibt davon unberührt. |
 | **Traces aufbewahren (Tage)** | 7 | Ältere Trace-Dateien werden bei der Rotation gelöscht. Die heutige Datei nie. |
 | **Maximale Trace-Größe (MB)** | 20 | Überschreiten die aufbewahrten Dateien diese Grenze, werden die ältesten zuerst gelöscht — die heutige ist ausgenommen. 1 MB sind 1 000 000 Bytes. |
-| **Diese Features nie mitschreiben** | `settings-probe` | Eine Feature-Kennung je Zeile. Der typische Fall sind die Verbindungstests eines aufrufenden Plugins — Verkehr, der keine echte Interaktion ist. |
+| **Verbindungstests mitschreiben** | aus | Ein aufrufendes Plugin kann den kurzen Probe-Aufruf hinter seinem Verbindungstest als `settings-probe` kennzeichnen. Aus: diese Aufrufe bleiben draußen. |
+| **Plugins** | alle an | Ein Schalter je Plugin, das einen Aufruf gemeldet hat. Aus: von diesem Plugin wird nichts Neues mitgeschrieben; vorhandene Aufzeichnungen bleiben. |
+| **Außerdem diese Funktionen nie mitschreiben** | *(nur mit Einträgen sichtbar)* | Früher eingetragene Funktionsnamen, einer je Zeile. Zeile löschen, um sie wieder mitzuschreiben. |
 | **Notizen aus diesen Ordnern nie mitschreiben** | *(leer)* | Ein Ordnerpfad je Zeile, Unterordner zählen mit. Ein Aufruf, in den eine Notiz daraus eingeflossen ist, wird nicht geschrieben. Greift nur bei Aufrufen, deren Plugin die beteiligten Notizen meldet. |
 | **Strenger Ordner-Ausschluss** | an | An: eine einzige ausgeschlossene Notiz verhindert den ganzen Aufruf. Aus: der Aufruf entfällt nur, wenn ALLE beteiligten Notizen ausgeschlossen sind. Notizen, die nur den Systemprompt speisen (Skills, eine Rolle, eine Memory-Notiz), zählen dann nur, wenn sonst keine Notiz beteiligt war. |
 | **Zusätzliche Begriffe maskieren** | *(leer)* | Ein Begriff je Zeile, zusätzlich zu den eingebauten Mustern für E-Mail/IBAN/Telefon/URL-Zugangsdaten — gleich maskiert, mit derselben Platzhalter-Konsistenz. Wirkt nur, solange der Schalter darüber an ist. |
 | **Reiter „Vergleichen“** | aus | Fügt den Reiter und seine Endpunkt-Einstellungen hinzu. Aus: kein Reiter, kein Netzzugriff, keine gespeicherten Prompt-Texte. |
 | **Personenbezogenes auch im rohen Trace maskieren** | aus | Wendet die PII-Maskierung auch auf den rohen Trace an, nicht nur auf den bewerteten Datensatz. Standardmäßig aus, weil das Debuggen einer schlechten Antwort sehen muss, was wirklich gesendet wurde. |
+Nur lesbare Zeilen in den Einstellungen sagen, wo die Daten liegen und was Maskierung und Ordner-Filter sehen und was nicht. Am Rechner öffnet **Ordner öffnen** neben dem Ablageort den Ordner der Aufzeichnungen.
+
+Lässt sich die Einstellungsdatei (`data.json`) nicht lesen, startet das Plugin nicht und lässt die Datei, wie sie ist; siehe [Fehlersuche](https://github.com/johannes-kaindl/llm-lab/blob/main/docs/troubleshooting.md#llm-lab-does-not-start) (englisch).
 
 ## Für Plugin-Autoren
 

@@ -28,11 +28,12 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Cause:** one of these filters applies, and none of them shows a message:
 
-- **Never record these features** lists the feature key of the call (by default `settings-probe`, a plugin's own connectivity check).
+- The calling plugin is switched off under **Plugins** in the settings.
+- **Record connection tests** is off (the default) and the plugin marks the call as its connection test (`settings-probe`), or **Also never record these functions** lists its function key.
 - **Never record notes from these folders** lists a folder of a note that went into the call. With **Strict folder exclusion** on, a single such note is enough to skip the whole call.
 - The calling plugin passes no note paths. The folder filter then cannot see the call, so it is recorded — and when a plugin reports no API at all, nothing arrives.
 
-**Fix:** check the two lists under **Settings → LLM Lab**. To rule the filters out, empty both and repeat the call.
+**Fix:** check the plugin switches and the folder list under **Settings → LLM Lab**. To rule the filters out, switch everything on, empty the list and repeat the call.
 
 ## Old recordings disappeared
 
@@ -83,6 +84,12 @@ If there is no good version, press **Start over with default settings** in the n
 > LLM Lab: The damaged settings file could not be renamed, so nothing was changed (…).
 
 **Fix:** check whether the file is write-protected or in use by another program, then run **LLM Lab: Check settings file** and try again.
+
+## The key of a Compare endpoint is not sent
+
+**Cause:** the address of the endpoint row points to another server than the one the key was entered for, for example after a sync, or the key is not stored on this device. The row says which.
+
+**Fix:** check the address. If it is right, choose **Use it here too** in that row; if the key is missing on this device, enter it in the row.
 
 ## Getting help
 

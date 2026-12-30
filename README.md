@@ -32,7 +32,7 @@ Turn on **Compare tab** in the settings and choose an endpoint and a model there
 
 1. Pick a function (taken from your recordings) or your own prompt, and edit the changed version; the differences are marked.
 2. Tick up to ten test cases: recordings, or questions you type yourself. They stay in your test set after a recording has expired, until you remove them.
-3. Press **Compare**. A dialog states how many requests go where (each test case is sent twice). If a recording was made against another machine, a second dialog names both addresses. The dialogs name the address the request is sent to. A redirect to another server ends the request with an error; the one exception on mobile is described in [SECURITY.md](SECURITY.md).
+3. Press **Compare**. A dialog states how many requests go where (each test case is sent twice). If a recording was made against another machine, a second dialog names both addresses. The dialogs name the address the request is sent to. A redirect to another server ends the request with an error; the one exception on mobile is described in [SECURITY.md](SECURITY.md). An API key of an endpoint from the list in the settings belongs to the server it was entered for: if the address changes to another server, the row asks before the key is sent there.
 4. Judge each pair of answers blind (left, equal, right), then press **Reveal**. A prompt is only called clearly better from a two-sided sign test at p < 0.05 (for ten comparisons, nine to one); otherwise the result is "undecided".
 5. **Copy** puts a prompt into your clipboard. LLM Lab never changes another plugin's settings.
 
@@ -53,6 +53,7 @@ Before anything is written, a masking pass looks for **Bearer tokens that appear
 - phone numbers
 - credentials embedded in a URL (`user:pass@host`)
 - keys and tokens (`sk-…`, `AKIA…`, `Bearer …`, private-key blocks), also glued to a word or underscore (`key_sk-…`), as `[redacted-token]`
+- the value of a JSON or YAML field whose name says it is a secret (`"token": "…"`, `clientSecret`, `API_KEY`), whatever the value looks like
 
 and replaces each with a numbered placeholder (`[EMAIL_1]`, `[IBAN_1]`, …) that stays consistent across every text field of one record — the same address gets the same number in the prompt and in the answer.
 
@@ -98,7 +99,7 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins
 
 ## Usage
 
-Recording itself needs nothing to start and nothing to click. Once a sibling plugin calls the API, recording happens on its own. To review and rate what was recorded, open the **LLM Lab** tab (ribbon icon, or the "Open recordings" command) — it lists calls sorted newest first, shows the full prompt/response for the selected one, and is keyboard-driven: `j`/`k` move the selection, `g`/`b` rate the current call good/poor, `Enter` opens tags/note/correction, `Delete` removes the recording. Beyond that view, the only three things you ever do with LLM Lab are these:
+Recording itself needs nothing to start and nothing to click. Once a sibling plugin calls the API, recording happens on its own. To review and rate what was recorded, open the **LLM Lab** tab (ribbon icon, or the "Open recordings" command) — it lists calls sorted newest first, shows the selected one in sections (system prompt, input, thinking, tool calls, answer, request parameters) with their length and buttons to jump to them, only the answer or the error open, and is keyboard-driven: `j`/`k` move the selection, `g`/`b` rate the current call good/poor, `Enter` opens tags/note/correction, `Delete` removes the recording. Beyond that view, the only three things you ever do with LLM Lab are these:
 
 - **Check the status bar.** It shows a dot icon and *"Lab: recording"*, or a pause icon and *"Lab: paused"*. Icon **and** text, never colour alone.
 - **Pause for this session.** Command palette → **"LLM Lab: Pause or resume recording"**. The pause is deliberately not persisted: it ends at the next restart, so nobody stays silently paused for weeks after a *"not right now."*
@@ -123,7 +124,7 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 
 | Command | Parameters | What it does |
 |---|---|---|
-| `llm-lab:status` | | Lists the commands and shows the state: recording, paused, the switch **Record LLM calls**, limits, and how many features and folders are excluded (not their names) |
+| `llm-lab:status` | | Lists the commands and shows the state: recording, paused, the switch **Record LLM calls**, limits, and how many plugins, features and folders are excluded (not their names) |
 | `llm-lab:list` | `plugin=`, `model=`, `unrated`, `errors-only` (combines with `plugin=` and `model=`, not with `unrated`), `limit=` (default 20, at most 200) | Reads: recorded calls, newest first |
 | `llm-lab:pause` | `state=on` or `state=off` (required); `dry-run` | Pauses or resumes recording for this session |
 | `llm-lab:rotate` | `dry-run` | Deletes the trace files over the age or size limit of the settings |
@@ -176,13 +177,17 @@ $ obsidian llm-lab:list errors-only unrated format=json
 | **Status bar** | on | Shows the recording or paused state in the status bar. Turn it off if the bar gets too wide; recording is not affected. |
 | **Keep traces for (days)** | 7 | Trace files older than this are deleted on rotation. Today's file is never deleted. |
 | **Maximum trace size (MB)** | 20 | Once the kept trace files exceed this, the oldest are deleted first — today's file is exempt. 1 MB is 1,000,000 bytes. |
-| **Never record these features** | `settings-probe` | One feature key per line. A calling plugin's own connectivity probes are the typical entry — traffic that is not a real interaction. |
+| **Record connection tests** | off | A calling plugin can mark the short test call behind its connection test button as `settings-probe`. Off: those calls are left out. |
+| **Plugins** | all on | One switch per plugin that has sent a call. Off: nothing new is recorded from that plugin; existing recordings stay. |
+| **Also never record these functions** | *(only shown with entries)* | Function keys you entered earlier, one per line. Delete a line to record it again. |
 | **Never record notes from these folders** | *(empty)* | One folder path per line, subfolders included. A call that drew on a note from one of them is never written. Only applies to calls whose plugin reports which notes went into them. |
 | **Strict folder exclusion** | on | On: a single excluded note prevents the whole call from being recorded. Off: the call is only skipped when every note involved is excluded. Notes that only feed the system prompt, such as skills, a role or a memory note, then count only if no other note was involved. |
 | **Mask personal data in raw traces too** | off | Applies the PII masking pass to the raw trace as well, not only to the rated dataset. Off by default because debugging a bad answer needs to see what was actually sent. |
 | **Additional terms to mask** | *(empty)* | One term per line, in addition to the built-in e-mail/IBAN/phone/URL-credential patterns — masked the same way, with the same numbered-placeholder consistency. Only takes effect while the switch above is on. |
 
-Below the settings, three read-only lines state where the data is stored and what masking and the folder filter can and cannot see.
+Read-only lines in the settings state where the data is stored and what masking and the folder filter can and cannot see. On a computer, **Open folder** next to the storage location opens the folder of the recordings.
+
+If the settings file (`data.json`) cannot be read, the plugin does not start and leaves the file as it is; see [Troubleshooting](https://github.com/johannes-kaindl/llm-lab/blob/main/docs/troubleshooting.md#llm-lab-does-not-start).
 
 A status-bar item and the **"LLM Lab: Pause or resume recording"** command let you pause and resume for the current session without touching settings — the pause is intentionally not persisted, so nobody stays silently paused for weeks after a "not right now."
 
