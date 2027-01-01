@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Export as note** saves one recording as a new note with system prompt, input, thinking, tool calls and answer. The note goes to the folder for new notes and opens in a new tab. All text is in code blocks, so nothing in it runs. Personal data is masked as in the dataset, also when masking of the raw log is off.
+
+### Fixed
+
+- A recording no longer shows rows of empty “Earlier answer · 0 characters” sections. These were tool rounds in which the model only called tools.
+- If LLM Endpoint Manager answers in an unexpected form, the plugin reports that there is no usable endpoint instead of failing.
+
 ## [0.18.0] — 2026-12-30
 
 ### Security

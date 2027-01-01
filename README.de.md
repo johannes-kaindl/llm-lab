@@ -23,7 +23,7 @@ Dieser eine Aufruf schreibt eine Zeile in ein rotierendes, nur anhängendes Prot
 
 - **Es sendet von sich aus nichts.** Es zeichnet auf, was ein *anderes* Plugin bereits gesendet und empfangen hat. Nur der Reiter „Vergleichen“ (ab Werk aus) sendet Anfragen, und nur auf Knopfdruck.
 - **Es zeichnet nicht von selbst auf.** LLM Lab zu installieren, ohne dass ein anderes Plugin seine API aufruft, zeichnet überhaupt nichts auf. Der Reiter „Vergleichen“ geht auch mit Testfragen, die du selbst schreibst.
-- **Es ist kein Datensatz-Browser und kein Export-Werkzeug.** Aufzeichnungen bewertest du in der Ansicht **LLM Lab**; die Bewertungen sammelt `dataset.jsonl`. Statistik und Export-Dialog sind noch nicht gebaut — was kommt, steht im Changelog.
+- **Es ist kein Datensatz-Browser.** Aufzeichnungen bewertest du in der Ansicht **LLM Lab**; die Bewertungen sammelt `dataset.jsonl`, und **Als Notiz exportieren** speichert eine einzelne Aufzeichnung als Notiz. Statistik und ein Dialog zum Export des Datensatzes sind noch nicht gebaut — was kommt, steht im Changelog.
 - **Es findet nicht alles Sensible.** Siehe den Abschnitt unten — das ist die eine Stelle in dieser README, die nicht weich sein darf.
 
 ## Zwei Prompts vergleichen

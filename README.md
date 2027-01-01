@@ -23,7 +23,7 @@ That single call writes one line to a rotating, append-only log — the model us
 
 - **It does not send anything on its own.** It records what a *different* plugin already sent and received. Only the Compare tab (off by default) sends requests, and only when you press the button.
 - **It records nothing on its own.** Installing LLM Lab with no other plugin calling its API records nothing at all. The Compare tab also works with test questions you type yourself.
-- **It is not a dataset browser or an exporter.** You can rate recordings in the **LLM Lab** view; the ratings are collected in `dataset.jsonl`. Statistics and an export dialog are not built yet — see the changelog for what is coming.
+- **It is not a dataset browser.** You can rate recordings in the **LLM Lab** view; the ratings are collected in `dataset.jsonl`, and **Export as note** saves a single recording as a note. Statistics and a dialog for exporting the dataset are not built yet — see the changelog for what is coming.
 - **It does not find everything sensitive.** See the section below — this is the one place in this README that is not allowed to be soft about it.
 
 ## Compare two prompts
