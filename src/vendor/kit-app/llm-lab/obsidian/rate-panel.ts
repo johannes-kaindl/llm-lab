@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/llm-lab/obsidian/rate-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, setIcon, type App } from "obsidian";
 import { localTime } from "../../../kit/local-stamp";
 import { getLang, t } from "../../../kit/i18n";
@@ -25,6 +25,8 @@ export interface RatePanelHost {
    *  bewusst ab (fail-safe) und wirft nie; ohne diesen Rueckkanal waere ein gescheitertes
    *  Loeschen fuer das Panel nicht von einem erfolgreichen zu unterscheiden (Befund I4). */
   remove(trace: TraceRecord): Promise<boolean>;
+  /** Legt die Aufzeichnung als neue Notiz ab und meldet Erfolg wie Scheitern selbst. */
+  exportNote(trace: TraceRecord): Promise<void>;
   /** Meldet jede Aenderung am Bestand: neuer Eintrag, geloeschter (auch ueber das CLI), Rotation
    *  (Abbau als Rueckgabe). Ohne ihn liest die Ansicht nur beim Oeffnen: ein waehrenddessen eintreffender
    *  Eintrag fehlt (gemessen 2026-11-12: 3 von 4 Zeilen), ein geloeschter bleibt stehen. */
@@ -230,9 +232,11 @@ export class RatePanel implements HubPanel<"rate"> {
       abschnitt(art, key, name, `${name} · ${zeichen(text.length)}`, offen).createDiv({ cls: "llm-lab-inhalt", text });
     };
 
-    r.messages.forEach((m, i) => {
+    // Runden, die nur Werkzeuge riefen, melden eine leere Antwort: nichts zu lesen, also kein Abschnitt.
+    const messages = r.messages.filter((m) => m.role !== "assistant" || alsText(m.content).trim() !== "");
+    messages.forEach((m, i) => {
       // Gezaehlt von hinten: „die letzte Eingabe“ bleibt beim Weiterblaettern offen, gleich wie lang der Verlauf ist.
-      const spaeter = r.messages.slice(i + 1).filter((x) => x.role === m.role).length;
+      const spaeter = messages.slice(i + 1).filter((x) => x.role === m.role).length;
       const namen: Record<string, string> = { system: t("rate.section.system"), user: t("rate.section.user"), assistant: t("rate.section.history") };
       textAbschnitt(m.role, `${m.role}:${spaeter}`, namen[m.role] ?? m.role, m.content);
     });
@@ -309,6 +313,7 @@ export class RatePanel implements HubPanel<"rate"> {
     knopf(t("rate.up"), "thumbs-up", fehler, () => void this.bewerte(r, "up"));
     knopf(t("rate.down"), "thumbs-down", fehler, () => void this.bewerte(r, "down"));
     knopf(t("rate.details"), "pencil", fehler, () => this.vertiefe(r, "up"));
+    knopf(t("rate.export"), "file-down", false, () => void this.host.exportNote(r));
     knopf(t("rate.delete"), "trash-2", false, () => void this.loesche(r));
 
     if (fehler) bar.createDiv({ cls: "llm-lab-fuss", text: t("rate.errorNotRateable") });

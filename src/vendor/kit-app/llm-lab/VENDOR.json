@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.173.0",
-  "sha": "0d827fc",
-  "vendored": "index.ts, strings.ts, css.ts, api.ts, dataset.ts, dataset-store.ts, record.ts, redact-pii.ts, settings.ts, trace-reader.ts, trace-store.ts, types.ts, compare.ts, testset-store.ts, app.ts, cli.ts, lab-view.ts, rate-details-modal.ts, rate-panel.ts, settings-tab.ts, compare-panel.ts, compare-run.ts",
+  "version": "0.178.0",
+  "sha": "3de5bc3",
+  "vendored": "index.ts, strings.ts, css.ts, api.ts, dataset.ts, dataset-store.ts, record.ts, redact-pii.ts, settings.ts, trace-reader.ts, trace-store.ts, types.ts, compare.ts, testset-store.ts, record-markdown.ts, app.ts, cli.ts, lab-view.ts, rate-details-modal.ts, rate-panel.ts, settings-tab.ts, compare-panel.ts, compare-run.ts, export-record.ts",
   "license": "AGPL-3.0-or-later"
 }

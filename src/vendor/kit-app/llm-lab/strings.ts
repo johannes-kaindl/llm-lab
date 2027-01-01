@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/llm-lab/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von LLM Lab (UI-STANDARD §10): EN kanonisch, DE vollstaendig. Die Hilfe-Zeile traegt das Kit (`helpSettingDefinitionFor`). Die Schluesselmengen und Platzhalter prueft `tests/apps/llm-lab/strings.test.ts`. */
 export const LLM_LAB_STRINGS_EN: Record<string, string> = {
   "view.tab.compare": "Compare",
@@ -137,6 +137,9 @@ export const LLM_LAB_STRINGS_EN: Record<string, string> = {
   "rate.section.tools": "Tool calls",
   "rate.section.answer": "Answer",
   "rate.section.error": "Error",
+  "rate.export": "Export as note",
+  "rate.exported": "Saved as {0}",
+  "rate.exportFailed": "The note could not be saved.",
   "rate.toolCalls": "Tool calls ({0})",
   "rate.toolFailed": "{0} (failed)",
   "rate.broken": "{0} unreadable lines skipped.",
@@ -295,6 +298,9 @@ export const LLM_LAB_STRINGS_DE: Record<string, string> = {
   "rate.section.tools": "Werkzeug-Aufrufe",
   "rate.section.answer": "Antwort",
   "rate.section.error": "Fehler",
+  "rate.export": "Als Notiz exportieren",
+  "rate.exported": "Gespeichert als {0}",
+  "rate.exportFailed": "Die Notiz konnte nicht gespeichert werden.",
   "rate.toolCalls": "Werkzeug-Aufrufe ({0})",
   "rate.toolFailed": "{0} (gescheitert)",
   "rate.broken": "{0} unlesbare Zeilen übersprungen.",

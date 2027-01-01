@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/llm-lab/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von LLM Lab: Einstellungen, Trace- und Datensatz-Speicher, die oeffentliche `api` (LLM-Aufrufe anderer Plugins aufzeichnen), Statusleiste, Befehle, Bewerten-Ansicht und Einstellungs-Tab. */
 import { setIcon, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
@@ -21,6 +21,7 @@ import { LabSettingTab } from "./settings-tab";
 import { LabView, VIEW_TYPE_LAB } from "./lab-view";
 import { RatePanel, type RatePanelHost } from "./rate-panel";
 import { registerLlmLabCli } from "./cli";
+import { exportRecord } from "./export-record";
 import { ComparePanel, type ComparePanelHost } from "./compare-panel";
 import { TestsetStore } from "../core/testset-store";
 import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
@@ -205,6 +206,7 @@ export class LlmLabApp {
         await this.dataset.add(buildDatasetEntry(trace, urteil, redaktor, new Date().toISOString()));
       },
       remove: (trace: TraceRecord) => this.removeRecording(trace),
+      exportNote: (trace: TraceRecord) => exportRecord(this.plugin.app, trace, this.settings.customPiiTerms),
       onTraceWritten: (lauscher: () => void) => this.store.onWritten(lauscher),
     };
   }

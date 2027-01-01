@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.173.0, src/apps/llm-lab/obsidian/compare-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/llm-lab/obsidian/compare-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Reiter „Vergleichen“ (Stufe 1): Prompt ändern, Testfälle anhaken, Ziel bestätigen, blind wählen, am Ende auflösen. */
 import { setIcon, type App } from "obsidian";
 import { transportErrorSentence } from "../../../kit-obsidian/transport-error-texts";

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.173.0"
+      "ref": "0.178.0"
     },
     "code-kit": {
-      "ref": "0.152.0"
+      "ref": "0.153.0"
     }
   },
   "targets": [
@@ -66,7 +66,12 @@
         "model-profiles",
         "read-value",
         "run-exclusive",
-        "sha256"
+        "sha256",
+        "fences",
+        "decode-entities",
+        "filename-policy",
+        "kept-lines",
+        "quiet-text"
       ]
     },
     {
@@ -83,12 +88,26 @@
         "override-guard",
         "unknown-overrides",
         "map-texts",
-        "plugin-id"
+        "plugin-id",
+        "filename-sanitizer-source",
+        "frontmatter",
+        "quiet-code",
+        "quiet-marks",
+        "quiet-note",
+        "quiet-places"
       ],
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
           "./"
+        ],
+        [
+          "../vendor/code-kit/web/",
+          "./"
+        ],
+        [
+          "../obsidian/",
+          "../kit-obsidian/"
         ]
       ]
     },
@@ -152,7 +171,11 @@
         "plugin-host",
         "settings-file-notices",
         "share-export",
-        "transport-error-texts"
+        "transport-error-texts",
+        "create-note",
+        "foreign-note",
+        "path-reservation",
+        "safe-file-name"
       ],
       "rewrite": [
         [
@@ -199,6 +222,10 @@
         [
           "../../pure/",
           "../../kit/"
+        ],
+        [
+          "../../vendor/code-kit/web/",
+          "../../kit/"
         ]
       ]
     },
@@ -218,7 +245,8 @@
         "trace-store",
         "types",
         "compare",
-        "testset-store"
+        "testset-store",
+        "record-markdown"
       ],
       "rewrite": [
         [
@@ -231,6 +259,10 @@
         ],
         [
           "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
           "../../../kit/"
         ]
       ]
@@ -248,7 +280,8 @@
         "rate-panel",
         "settings-tab",
         "compare-panel",
-        "compare-run"
+        "compare-run",
+        "export-record"
       ],
       "rewrite": [
         [
@@ -261,6 +294,10 @@
         ],
         [
           "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
           "../../../kit/"
         ]
       ]
