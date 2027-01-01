@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.19.0] — 2027-01-01
+
 ### Added
 
 - **Export as note** saves one recording as a new note with system prompt, input, thinking, tool calls and answer. The note goes to the folder for new notes and opens in a new tab. All text is in code blocks, so nothing in it runs. Personal data is masked as in the dataset, also when masking of the raw log is off.
